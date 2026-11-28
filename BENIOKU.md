@@ -10,7 +10,7 @@ Chrome veya Edge'de açınca sağ üstteki **"Uygulamayı yükle"** düğmesine 
 Değişiklikten sonra klasördeki **`yayinla.cmd`** dosyasına çift tıkla. Site 1–2 dakika içinde güncellenir. Ebru uygulamayı açtığında yeni sürüm gelir; uygulama zaten açıksa üstte "Yeni sürüm hazır" yazısı çıkar.
 
 ### Ebru'ya sürpriz mesaj göndermek
-`mesaj.json` dosyasında `id` değerini yeni bir değerle değiştir (ör. tarih), `metin`'e mesajı yaz (`alt` isteğe bağlı ikinci satır), sonra `yayinla.cmd`'ye çift tıkla. Uygulama açıksa mesaj birkaç dakika içinde ekranda belirir; kapalıysa bir sonraki açılışta gösterilir. Her mesaj bir kez gösterilir. Not: Depo herkese açık olduğu için mesaj GitHub'da da görünür.
+`mesaj.json` dosyasında en üstteki `id`/`metin` en yeni mesajdır. Yeni mesaj eklerken önce eski mesajı `onceki` listesine taşı, sonra üste yeni bir `id` (ör. tarih) ve `metin` yaz (`alt` isteğe bağlı ikinci satır). Ardından `yayinla.cmd`'ye çift tıkla. Ebru'nun görmediği mesajlar sırayla gösterilir. Uygulama açıksa mesaj birkaç dakika içinde ekranda belirir; kapalıysa bir sonraki açılışta gösterilir. Her mesaj bir kez gösterilir. Not: Depo herkese açık olduğu için mesaj GitHub'da da görünür.
 
 ### SketchUp eklentisi güncellemesi
 Eklentinin kaynak kodu `sketchup/kaynak/` klasöründe. Eklentide değişiklik yaptıysan:

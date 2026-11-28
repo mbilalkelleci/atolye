@@ -78,19 +78,43 @@
     document.getElementById('appVersion').textContent = 'yerel kopya';
   }
 
-  /* ---- Sürpriz mesaj: mesaj.json'daki yeni mesaj bir kez, ekranın ortasında gösterilir ---- */
-  const MSG_KEY = 'ea.mesaj.son';
-  let shownMsg = null;
-  function seenMsg() { try { return localStorage.getItem(MSG_KEY); } catch (e) { return shownMsg; } }
-  function markMsg(id) { shownMsg = id; try { localStorage.setItem(MSG_KEY, id); } catch (e) { /* yok say */ } }
+  /* ---- Sürpriz mesajlar: mesaj.json'daki görülmemiş mesajlar sırayla, birer kez gösterilir.
+     Biçim: { id, metin, alt, onceki: [{id, metin, alt}, ...] }  (en yeni mesaj üstte) ---- */
+  const MSG_KEY = 'ea.mesaj.son', SEEN_KEY = 'ea.mesaj.goruldu';
+  const seenMem = new Set();
+  function seenSet() {
+    const s = new Set(seenMem);
+    try {
+      JSON.parse(localStorage.getItem(SEEN_KEY) || '[]').forEach(x => s.add(x));
+      const last = localStorage.getItem(MSG_KEY); if (last) s.add(last);
+    } catch (e) { /* yok say */ }
+    return s;
+  }
+  function markMsg(id) {
+    seenMem.add(id);
+    try {
+      const arr = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]');
+      if (!arr.includes(id)) arr.push(id);
+      localStorage.setItem(SEEN_KEY, JSON.stringify(arr.slice(-100)));
+      localStorage.setItem(MSG_KEY, id);
+    } catch (e) { /* yok say */ }
+  }
+  let msgQueue = [];
   async function checkMessage() {
     let m;
     try { m = await (await fetch('mesaj.json', { cache: 'no-store' })).json(); } catch (e) { return; }
-    if (!m || !m.id || !m.metin || m.id === seenMsg() || m.id === shownMsg || document.querySelector('.love')) return;
-    showMessage(m);
+    if (!m || document.querySelector('.love')) return;
+    const all = (Array.isArray(m.onceki) ? m.onceki : []).concat(m.id ? [{ id: m.id, metin: m.metin, alt: m.alt }] : []);
+    const seen = seenSet();
+    msgQueue = all.filter(x => x && x.id && x.metin && !seen.has(x.id));
+    nextMessage();
+  }
+  function nextMessage() {
+    const m = msgQueue.shift();
+    if (m) showMessage(m);
   }
   function showMessage(m) {
-    shownMsg = m.id;
+    seenMem.add(m.id);
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const hearts = Array.from({ length: 28 }, (_, i) => {
       const left = (i * 37) % 100, delay = (i * 0.37) % 6, size = 14 + (i * 7) % 26, dur = 6 + (i * 3) % 5;
@@ -107,7 +131,14 @@
         ${m.alt ? `<p class="love-sub">${esc(m.alt)}</p>` : ''}
         <button class="love-btn" aria-label="Kapat">❤ Ben de</button>
       </div>`;
-    const close = () => { markMsg(m.id); el.classList.add('out'); setTimeout(() => el.remove(), 400); };
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      markMsg(m.id);
+      el.classList.add('out');
+      setTimeout(() => { el.remove(); setTimeout(nextMessage, 500); }, 400);
+    };
     el.addEventListener('click', e => { if (e.target === el || e.target.closest('.love-btn')) close(); });
     document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { document.removeEventListener('keydown', k); close(); } });
     document.body.appendChild(el);
