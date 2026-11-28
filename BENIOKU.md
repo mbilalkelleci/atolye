@@ -9,6 +9,12 @@ Chrome veya Edge'de açınca sağ üstteki **"Uygulamayı yükle"** düğmesine 
 
 Değişiklikten sonra klasördeki **`yayinla.cmd`** dosyasına çift tıkla. Site 1–2 dakika içinde güncellenir. Ebru uygulamayı açtığında yeni sürüm gelir; uygulama zaten açıksa üstte "Yeni sürüm hazır" yazısı çıkar.
 
+### SketchUp eklentisi güncellemesi
+Eklentinin kaynak kodu `sketchup/kaynak/` klasöründe. Eklentide değişiklik yaptıysan:
+1. `sketchup/kaynak/ebru_atolye.rb` içindeki `VERSION` numarasını artır (ör. `1.0.0` → `1.0.1`).
+2. `sketchup/surum-notlari.txt` dosyasına yenilikleri yaz.
+3. `yayinla.cmd` dosyasına çift tıkla. Paket kendiliğinden hazırlanır. SketchUp açılışta Ebru'ya yeni sürümü haber verir ve "Evet" deyince kurar.
+
 ## Araç 1 · Lazer Kesim Hazırlayıcı
 
 1. Rhino'da parçaları seç, **Dosya › Seçileni Dışa Aktar**
