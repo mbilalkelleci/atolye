@@ -119,14 +119,15 @@
       <p>Elle saatler süren "parçaları tek tek yatır, plakaya diz, numarala, renkleri ayarla" işi birkaç saniyeye iner.</p>` },
 
     { id: 'lazer-hazirlik', group: 'Lazer Kesim Hazırlayıcı', title: '1 · Modelini hazırla', html: `
-      <p>Doğru sonuç için modelde iki kurala dikkat etmen yeterli:</p>
-      ${steps([
-        '<b>Her parça ayrı bir nesne olsun.</b> Rhino\'da ayrı katı (solid), SketchUp\'ta ayrı grup ya da bileşen. Bir duvar = bir nesne.',
-        '<b>Kalınlık = malzeme kalınlığı × ölçek.</b> Uygulama parçaları kalınlıklarına göre malzemelere ayırır (2 mm karton, 3 mm MDF gibi). Kalınlığı doğru verirsen her malzeme kendi plakalarına dizilir.'
+      <p>Modeli lazer için özel olarak hazırlaman gerekmiyor; <b>gruplamana ya da parçalara ayırmana gerek yok</b>. Uygulama modele bakıp neyin ne olduğunu kendisi anlar:</p>
+      ${dl([
+        ['Duvar, döşeme, kot katmanı', 'İnce plakalar birbirine yapışık olsa da (tek grup, BooleanUnion) <b>her biri ayrı parça</b> olarak çıkar. Birleşik duvarlarda bir yöndeki duvarlar tam boy, diğer yöndekiler aralarına oturacak boyda kesilir; maket birleşince köşeler tam kapanır.'],
+        ['Dolu kütle blokları, eğri formlar', 'Kalın bloklar (kütle maketi gibi) ve eğri formlar <b>katman katman dilimlenir</b>: her katman malzeme kalınlığındadır, üst üste yapıştırılır. Her katmanın üstüne, bir üstteki katmanın yeri mavi çizgiyle kazınır.']
       ])}
+      <p>Plakaların doğru gruplanması için tek kural: <b>modeldeki kalınlık = malzeme kalınlığı × ölçek</b>. Uygulama parçaları kalınlıklarına göre malzemelere ayırır (2 mm karton, 3 mm MDF gibi).</p>
       ${D.kalinlik}
       ${tip('Pencere ve kapı boşluklarını modelde gerçekten aç (Rhino\'da BooleanDifference, SketchUp\'ta eklentinin <b>Pencere / Kapı boşluğu</b> aracı). Açılmış boşluklar parçada delik olarak çıkar.')}
-      ${warn('Rhino\'da duvarları <b>BooleanUnion</b> ile tek parçada birleştirirsen uygulama hepsini tek parça sayar. Lazer için duvarları ayrı tut.')}` },
+      ${tip('Parçaları ayrı ayrı gruplarsan (her duvar ayrı grup) yine çalışır; o zaman köşe birleşimlerini de sen belirlemiş olursun.')}` },
 
     { id: 'lazer-dosya', group: 'Lazer Kesim Hazırlayıcı', title: '2 · Dosyayı al ve uygulamaya bırak', html: `
       ${dl([
@@ -146,6 +147,8 @@
         ['Kenar boşluğu', 'Plakanın kenarında boş bırakılan pay (genelde 5 mm). Malzeme kenarları çoğu zaman düzgün değildir; makine de kenarı tutar.'],
         ['Parça arası', 'İki parça arasındaki boşluk (2–3 mm önerilir). Çok küçük olursa lazer iki parçayı birbirine yakabilir, parçalar ayrılırken kırılabilir.'],
         ['Parçaları döndürme', '<b>Serbest</b>: en az plaka için parçaları istediği gibi çevirir (çoğu durumda bunu kullan). <b>Yalnızca 90°</b>: yalnızca dik açılarla çevirir. <b>Yönü koru</b>: ahşap damarı ya da baskılı doku yönü önemliyse parçalar modeldeki yönünde kalır.'],
+        ['Kütle blokları ve eğri formlar', '<b>Katmanlara dilimle</b> (önerilen): dolu bloklar ve eğri formlar malzeme kalınlığında yatay katmanlara bölünür, üst üste yapıştırılır. <b>Yüzeylerini ayrı parça yap</b>: blokların cephe ve çatıları kutu gibi ayrı parçalar olur. <b>Yalnızca en büyük düz yüz</b>: eski davranış.'],
+        ['Katman (malzeme) kalınlığı', 'Dilimlerken her katmanın kalınlığı: kullanacağın kartonun / MDF\'nin kalınlığını yaz. Model yüksekliği buna göre katmanlara bölünür; parça listesinde her katmanın sırası "kat 1/10, kat 2/10…" diye yazar.'],
         ['Parça numaraları', 'Her parçaya A1, A2… gibi küçük bir numara kazınır; maketi birleştirirken hangi parçanın nereye gittiğini bulursun. Harf malzeme grubunu, sayı parçayı gösterir. Görünen yüzde numara istemiyorsan kutuyu kapat; numaralar yine parça listesinde olur.'],
         ['Yazı yüksekliği', 'Kazınan numaranın boyu (3 mm iyi bir başlangıç). Parçaya sığmazsa uygulama küçültür; çok küçük parçalara numara koymaz.']
       ])}
@@ -188,7 +191,8 @@
       ['Parçalar çok küçük ya da çok büyük çıktı', 'Neredeyse her zaman <b>birim</b> ya da <b>ölçek</b> yanlıştır. Dosya kartındaki birimi Rhino/SketchUp\'taki birimle aynı yap, sonra maket ölçeğini kontrol et. Uygulama da bunu fark edip uyarır.'],
       ['"Plakaya sığmıyor" uyarısı', 'Parça seçtiğin plakadan büyük. Daha büyük bir plaka seç ya da parçayı modelde ikiye böl (birleşim yerini maketin arka yüzüne denk getir).'],
       ['Pencereler delik olarak çıkmadı', '3B modelde boşluk gerçekten açılmamış olabilir (yalnızca çizgi çizilmiş). Rhino\'da BooleanDifference, SketchUp\'ta Pencere boşluğu aracıyla aç. DXF\'te pencere çizgisinin kapalı bir şekil olduğundan emin ol.'],
-      ['Duvarların hepsi tek parça çıktı', 'Modelde birleştirilmişler (BooleanUnion, ya da SketchUp\'ta hepsi tek grupta). Her duvarı ayrı nesne / ayrı grup yap.'],
+      ['Modelim katmanlara dilimlendi ama ben duvarları ayrı ayrı istiyordum', 'Duvarlar ince plaka sayılmak için çıktıda en fazla 8 mm kalınlıkta ve en/boylarının beşte birinden ince olmalı. Ölçeği kontrol et (ör. 1:20\'de 40 cm duvar = 20 mm, plaka sayılmaz). Ya da Plaka bölümündeki "Kütle blokları" ayarını <b>Yüzeylerini ayrı parça yap</b> olarak değiştir.'],
+      ['Katmanları nasıl birleştiririm?', 'Parça listesinde her katmanın sırası yazar ("kat 1/10" en alttaki). Her katmanın üzerine, bir üstteki katmanın oturacağı yer mavi çizgiyle kazınmıştır: üstteki katmanı o çizgiye hizalayıp yapıştır.'],
       ['Aynı malzeme iki ayrı grupta (ör. 2.0 mm ve 2.1 mm)', 'Modeldeki kalınlıklar birbirinden biraz farklı. Kalınlıkları eşitle; ya da Gelişmiş ayarlarda "katmana göre" gruplamayı seç.'],
       ['"Açık çizgi" ya da "kapanmayan kontur" uyarısı', 'Bir şeklin çizgileri birbirine tam değmiyor. Rhino\'da <code>Join</code> ile birleştir ya da Gelişmiş ayarlarda birleştirme toleransını biraz artır.'],
       ['"Eğri yüzeyli" uyarısı', 'Nesne düz bir plaka değil (kubbe, silindir gibi). Uygulama yalnızca en büyük düz yüzünü alır. Eğri parçaları lazerde kesmek için önce Rhino\'da <code>Unroll</code> ile açmak gerekir.'],
@@ -289,7 +293,7 @@
         'Lazer Kesim Hazırlayıcı SketchUp\'ın içinde açılır ve parçalar yüklenir. Buradan sonrası <a href="#/kilavuz/lazer-ayarlar" data-k="lazer-ayarlar">Lazer kılavuzundaki 3. adım</a> ile aynı.',
         'İndir düğmelerine basınca dosyayı nereye kaydedeceğini SketchUp sorar.'
       ])}
-      ${tip('Her grup ya da bileşen ayrı bir parça olur. Duvarları "Çizgilerden duvar ör" ile yaptıysan her biri zaten ayrı.')}
+      ${tip('Gruplamana gerek yok: birbirine yapışık duvar ve döşemeler otomatik ayrılır, dolu kütleler katmanlara dilimlenir.')}
       ${tip('Pencere açılamazsa (internet yoksa) eklenti parçaları <b>OBJ dosyası</b> olarak kaydetmeyi önerir. O dosyayı uygulamadaki Lazer aracına sürüklemen yeterli. Aynı şeyi her zaman <code>Extensions › Ebru Atölye › Lazer için OBJ dosyası kaydet</code> ile de yapabilirsin.')}` },
 
     { id: 'su-sorunlar', group: 'SketchUp Eklentisi', title: 'Sık karşılaşılan sorunlar', html: faq([

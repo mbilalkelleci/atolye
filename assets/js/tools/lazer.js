@@ -19,6 +19,7 @@
   const DEFAULTS = {
     scale: 100, preset: '600x400', sheetW: 600, sheetH: 400, margin: 5, spacing: 3,
     rotMode: 'free', label: true, labelH: 3, joinTol: 0.05, upAxis: 'z', groupBy: 'thickness',
+    solidMode: 'slice', layerMm: 2,
     border: false, meshUnit: 1
   };
 
@@ -89,6 +90,14 @@
             <option value="fixed">Döndürme — yönü koru (doku / lif yönü)</option>
           </select>
           <p class="hint">Ahşap damarı ya da baskılı doku yönü önemli değilse "Serbest" en az plakayı kullanır.</p>
+          <label class="lbl">Kütle blokları ve eğri formlar</label>
+          <select id="lzSolid">
+            <option value="slice">Katmanlara dilimle (üst üste yapıştırılır)</option>
+            <option value="faces">Yüzeylerini ayrı parça yap (kutu gibi)</option>
+            <option value="largest">Yalnızca en büyük düz yüzü al</option>
+          </select>
+          <label class="inline">Katman (malzeme) kalınlığı <input id="lzLayerMm" type="number" min="0.2" step="0.1" class="w-num"> mm</label>
+          <p class="hint">Duvar, döşeme, kot katmanı gibi ince parçalar her zaman ayrı plakalar olarak çıkar; gruplamana gerek yok. Bu ayar yalnızca dolu bloklar ve eğri formlar için.</p>
         </section>
 
         <section class="card">
@@ -130,6 +139,7 @@
       $('lzMargin').value = s.margin; $('lzSpacing').value = s.spacing;
       $('lzRot').value = s.rotMode; $('lzLabel').checked = s.label; $('lzLabelH').value = s.labelH;
       $('lzTol').value = s.joinTol; $('lzGroupBy').value = s.groupBy; $('lzUp').value = s.upAxis; $('lzBorder').checked = s.border;
+      $('lzSolid').value = s.solidMode; $('lzLayerMm').value = s.layerMm; $('lzLayerMm').disabled = s.solidMode !== 'slice';
       const mm = 1000 / s.scale;
       $('lzScaleHint').textContent = s.scale == 1 ? 'Çizim zaten maket boyutunda (1 mm = 1 mm).' : `Gerçekte 1 m → maketde ${fmt(mm, mm < 1 ? 2 : 1)} mm`;
     }
@@ -149,6 +159,8 @@
         case 'lzLabelH': s.labelH = Math.min(20, Math.max(1, num(t.value, 3))); break;
         case 'lzTol': s.joinTol = Math.max(0.001, num(t.value, 0.05)); break;
         case 'lzGroupBy': s.groupBy = t.value; renderLayers(); break;
+        case 'lzSolid': s.solidMode = t.value; break;
+        case 'lzLayerMm': s.layerMm = Math.min(50, Math.max(0.2, num(t.value, 2))); break;
         case 'lzUp': s.upAxis = t.value; break;
         case 'lzBorder': s.border = t.checked; break;
         default: return;
@@ -286,7 +298,7 @@
       let parts = [];
       try {
         if (src2.length) { const r = EA.parts2d.build(src2, S.layerCfg, s.joinTol); parts = parts.concat(r.parts); warnings.push(...r.warnings); }
-        if (src3.length) { const r = EA.panels3d.extract(src3, { layerCfg: S.layerCfg, upAxis: s.upAxis, groupBy: s.groupBy }); parts = parts.concat(r.parts); warnings.push(...r.warnings); }
+        if (src3.length) { const r = EA.panels3d.extract(src3, { layerCfg: S.layerCfg, upAxis: s.upAxis, groupBy: s.groupBy, solidMode: s.solidMode, layerMm: s.layerMm }); parts = parts.concat(r.parts); warnings.push(...r.warnings); }
       } catch (err) { console.error(err); toast('Hesaplama hatası: ' + err.message, true); }
       for (const f of S.files) {
         const sk = Object.entries(f.data.skipped || {});

@@ -1,5 +1,11 @@
-/* 3B modelden (OBJ / STL / DXF mesh) lazer parçası çıkarma.
-   Her katı nesne için en büyük düz yüzü bulur, kalınlığı ölçer ve konturu (delikleriyle) düzleme yatırır. */
+/* 3B modelden (OBJ / STL / DAE / DXF mesh) lazer parçası çıkarma.
+   Gruplanmamış / birleşik modellerde de çalışır. Her bağlı parça için:
+   - İnce plakalar (duvar, döşeme, kot katmanı): aralarında malzeme kalınlığı kadar mesafe olan karşılıklı yüz
+     çiftleri → her çift bir parça. Birleşik duvarlarda köşeler: bir yöndeki duvarlar tam boy, diğerleri aralarına oturur.
+   - Plaka olmayan nesneler (kütle blokları, eğri formlar): ayara göre
+       'slice'   → malzeme kalınlığında yatay katmanlara dilimlenir (üst katmanın izi kazınır)
+       'faces'   → her düz yüzü (cephe, çatı) ayrı parça
+       'largest' → yalnızca en büyük düz yüz */
 (function () {
   const G = EA.geom, V = G.v;
 
@@ -20,17 +26,34 @@
     return { pos, T };
   }
 
+  function unionFind(n) {
+    const par = new Int32Array(n).map((_, i) => i);
+    const find = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+    return { find, union: (a, b) => { a = find(a); b = find(b); if (a !== b) par[b] = a; } };
+  }
+
   function components(T, nV) {
-    const par = new Int32Array(nV).map((_, i) => i);
-    const f = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
-    for (const t of T) { const a = f(t[0]), b = f(t[1]), c = f(t[2]); par[b] = a; par[f(c)] = a; }
+    const uf = unionFind(nV);
+    for (const t of T) { uf.union(t[0], t[1]); uf.union(t[0], t[2]); }
     const groups = new Map();
-    for (const t of T) { const r = f(t[0]); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(t); }
+    for (const t of T) { const r = uf.find(t[0]); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(t); }
     return Array.from(groups.values());
   }
 
-  function extractFromComponent(pos, T, opts) {
-    // 1) üçgenleri düzlemlere kümele
+  const upOf = axis => (axis === 'y' ? [0, 1, 0] : [0, 0, 1]);
+  const MAX_PANEL_MM = 8;
+
+  /* Düzlem için 2B taban: dikey yüzlerde "yukarı" yukarıda kalsın */
+  function basisFor(n, axis) {
+    const W = upOf(axis);
+    let u;
+    if (Math.abs(V.dot(n, W)) > 0.9) { const X = [1, 0, 0]; u = V.norm(V.sub(X, V.mul(n, V.dot(X, n)))); }
+    else u = V.norm(V.cross(W, n));
+    return { u, v: V.cross(n, u) };
+  }
+
+  /* Üçgenleri düzlemlere, sonra her düzlemi birbirine değen bölgelere ayırır */
+  function planeRegions(pos, T, tol) {
     const clusters = [];
     let total = 0;
     for (const t of T) {
@@ -38,28 +61,34 @@
       const cr = V.cross(V.sub(b, a), V.sub(c, a));
       const l = V.len(cr);
       if (l < 1e-12) continue;
-      const area = l / 2;
       const n = [cr[0] / l, cr[1] / l, cr[2] / l];
       const d = V.dot(n, a);
-      total += area;
+      total += l / 2;
       let cl = null;
-      for (const c2 of clusters) {
-        if (V.dot(n, c2.n) > 0.99995 && Math.abs(d - c2.d) < opts.planeTol) { cl = c2; break; }
-      }
-      if (!cl) { cl = { n, d, area: 0, tris: [] }; clusters.push(cl); }
-      cl.area += area; cl.tris.push(t);
+      for (const c2 of clusters) if (V.dot(n, c2.n) > 0.99995 && Math.abs(d - c2.d) < tol) { cl = c2; break; }
+      if (!cl) { cl = { n, d, tris: [], areas: [] }; clusters.push(cl); }
+      cl.tris.push(t); cl.areas.push(l / 2);
     }
-    if (!clusters.length) return null;
-    clusters.sort((x, y) => y.area - x.area);
-    const C = clusters[0];
-    let opp = null;
-    // karşı yüz: ters normalli ve gerçekten mesafeli düzlem (SketchUp'ın "çift taraflı yüz" kopyalarını atla)
-    for (const c2 of clusters) if (c2 !== C && V.dot(c2.n, C.n) < -0.99995 && Math.abs(C.d + c2.d) > opts.planeTol) { opp = c2; break; }
-    const thickness = opp ? Math.abs(C.d + opp.d) : null;
+    const regions = [];
+    for (const c of clusters) {
+      const uf = unionFind(c.tris.length);
+      const byVertex = new Map();
+      c.tris.forEach((t, i) => t.forEach(v => { if (byVertex.has(v)) uf.union(i, byVertex.get(v)); else byVertex.set(v, i); }));
+      const parts = new Map();
+      c.tris.forEach((t, i) => {
+        const r = uf.find(i);
+        if (!parts.has(r)) parts.set(r, { n: c.n, d: c.d, tris: [], area: 0 });
+        const p = parts.get(r); p.tris.push(t); p.area += c.areas[i];
+      });
+      regions.push(...parts.values());
+    }
+    return { regions, total, clusters };
+  }
 
-    // 2) kümenin sınır kenarları
+  /* Bölgenin sınır döngüleri (3B köşe indeksleri) */
+  function regionLoops(pos, tris, tol) {
     const em = new Map();
-    for (const t of C.tris) {
+    for (const t of tris) {
       for (let q = 0; q < 3; q++) {
         const a = t[q], b = t[(q + 1) % 3];
         const k = a < b ? a + '_' + b : b + '_' + a;
@@ -69,8 +98,6 @@
     }
     let edges = [];
     for (const e of em.values()) if (e.c === 1) edges.push([e.a, e.b]);
-
-    // 3) T-bağlantılarını çöz (komşu yüz ağları aynı noktaları paylaşmıyorsa)
     const bverts = Array.from(new Set(edges.flat()));
     const split = [];
     for (const [a, b] of edges) {
@@ -82,15 +109,13 @@
         const P = pos[v];
         const t = V.dot(V.sub(P, A), AB) / L2;
         if (t <= 1e-6 || t >= 1 - 1e-6) continue;
-        const proj = V.add(A, V.mul(AB, t));
-        if (V.len(V.sub(P, proj)) < opts.planeTol) mids.push({ v, t });
+        if (V.len(V.sub(P, V.add(A, V.mul(AB, t)))) < tol) mids.push({ v, t });
       }
       mids.sort((x, y) => x.t - y.t);
       let prev = a;
       for (const m of mids) { split.push([prev, m.v]); prev = m.v; }
       split.push([prev, b]);
     }
-    // ters yönlü eş kenarlar = iç dikiş, birbirini götürür
     const dir = new Map();
     for (const [a, b] of split) {
       const rk = b + '>' + a;
@@ -99,13 +124,11 @@
       if (!dir.has(k)) dir.set(k, 1);
     }
     edges = Array.from(dir.keys()).map(k => k.split('>').map(Number));
-
-    // 4) kenarları döngülere zincirle
     const out = new Map();
     edges.forEach((e, i) => { if (!out.has(e[0])) out.set(e[0], []); out.get(e[0]).push(i); });
     const used = new Uint8Array(edges.length);
     const loops = [];
-    let openChains = 0;
+    let open = 0;
     for (let i = 0; i < edges.length; i++) {
       if (used[i]) continue;
       used[i] = 1;
@@ -118,71 +141,281 @@
         if (cand === undefined) { cur = -1; break; }
         used[cand] = 1; cur = edges[cand][1];
       }
-      if (cur === start && loop.length >= 3) loops.push(loop); else openChains++;
+      if (cur === start && loop.length >= 3) loops.push(loop); else open++;
     }
-    if (!loops.length) return null;
+    return { loops, open };
+  }
 
-    // 5) düzleme yatır: dikey parçalarda "yukarı" yukarıda kalsın
-    const n = C.n;
-    const W = opts.upAxis === 'y' ? [0, 1, 0] : [0, 0, 1];
-    let u;
-    if (Math.abs(V.dot(n, W)) > 0.9) {
-      const X = [1, 0, 0];
-      u = V.norm(V.sub(X, V.mul(n, V.dot(X, n))));
-    } else u = V.norm(V.cross(W, n));
-    const v = V.cross(n, u);
-    const loops2d = loops.map(lp => G.simplify(lp.map(i => [V.dot(pos[i], u), V.dot(pos[i], v)]), true, 1e-4)).filter(l => l.length >= 3);
+  function bbIn(pos, vids, basis) {
+    let minU = Infinity, minV = Infinity, maxU = -Infinity, maxV = -Infinity;
+    for (const i of vids) {
+      const u = V.dot(pos[i], basis.u), v = V.dot(pos[i], basis.v);
+      if (u < minU) minU = u; if (u > maxU) maxU = u; if (v < minV) minV = v; if (v > maxV) maxV = v;
+    }
+    return { minU, minV, maxU, maxV, w: maxU - minU, h: maxV - minV };
+  }
+  // kesişim alanı / büyük kutunun alanı
+  function overlapBig(a, b) {
+    const w = Math.min(a.maxU, b.maxU) - Math.max(a.minU, b.minU);
+    const h = Math.min(a.maxV, b.maxV) - Math.max(a.minV, b.minV);
+    if (w <= 0 || h <= 0) return 0;
+    return (w * h) / Math.max(1e-9, Math.max(a.w * a.h, b.w * b.h));
+  }
+  function planeGap(r, s) { return V.dot(r.n, s.n) > 0 ? Math.abs(r.d - s.d) : Math.abs(r.d + s.d); }
 
-    // eğri yüzeyler çok sayıda farklı yöne bakar; köşeli bloklar yalnızca birkaç yöne
+  /* Plaka analizi: karşılıklı yüz çiftlerini bulur */
+  function analyse(pos, T, opts) {
+    const tol = opts.planeTol;
+    const up = upOf(opts.upAxis);
+    const { regions: R, total, clusters } = planeRegions(pos, T, tol);
+    if (!R.length) return null;
     const dirs = [];
     for (const c of clusters) {
-      if (c.area < total * 0.005) continue;
+      const a = c.areas.reduce((s, x) => s + x, 0);
+      if (a < total * 0.005) continue;
       if (!dirs.some(d => Math.abs(V.dot(d, c.n)) > 0.999)) dirs.push(c.n);
     }
-    const blocky = dirs.length <= 8;
-    return { loops: loops2d, thickness, planarRatio: C.area / total, blocky, openChains };
+    for (const r of R) {
+      r.basis = basisFor(r.n, opts.upAxis);
+      r.vids = Array.from(new Set(r.tris.flat()));
+      r.bb = bbIn(pos, r.vids, r.basis);
+    }
+    R.sort((a, b) => b.area - a.area);
+    const used = new Set();
+    let dupArea = 0;
+    // SketchUp'ın "çift taraflı" kopyaları: aynı düzlem, ters normal, aynı alan → birini at (yukarı bakanı tut)
+    for (let i = 0; i < R.length; i++) {
+      const r = R[i];
+      if (used.has(r)) continue;
+      for (let j = i + 1; j < R.length; j++) {
+        const s = R[j];
+        if (used.has(s) || V.dot(r.n, s.n) > -0.99995 || planeGap(r, s) > tol) continue;
+        if (Math.abs(r.area - s.area) > 0.02 * r.area || overlapBig(r.bb, bbIn(pos, s.vids, r.basis)) < 0.8) continue;
+        const drop = V.dot(s.n, up) > V.dot(r.n, up) + 1e-9 ? r : s;
+        used.add(drop); dupArea += drop.area;
+        break;
+      }
+    }
+    const dropped = new Set(used);
+    // ince plakalar: benzer büyüklükte, büyük ölçüde örtüşen, aralarında ince mesafe olan paralel yüz çiftleri
+    const panels = [];
+    let pairedArea = 0;
+    for (const r of R) {
+      if (used.has(r)) continue;
+      const dim = Math.min(r.bb.w, r.bb.h);
+      let best = null;
+      for (const s of R) {
+        if (s === r || used.has(s) || Math.abs(V.dot(s.n, r.n)) < 0.99995) continue;
+        const gap = planeGap(r, s);
+        // plaka: çok ince (en/boyun beşte birinden az) ve lazerle kesilebilir kalınlıkta (≤ 8 mm, çıktı ölçeğinde)
+        if (gap <= tol || gap >= 0.2 * dim || gap > MAX_PANEL_MM) continue;
+        if (Math.min(r.area, s.area) / Math.max(r.area, s.area) < 0.5) continue;
+        if (overlapBig(r.bb, bbIn(pos, s.vids, r.basis)) < 0.5) continue;
+        if (!best || gap < best.gap) best = { s, gap };
+      }
+      if (!best) continue;
+      used.add(r); used.add(best.s);
+      pairedArea += r.area + best.s.area;
+      let take = r.area >= best.s.area ? r : best.s;
+      const other = take === r ? best.s : r;
+      if (Math.abs(V.dot(r.n, up)) < 0.3) {
+        const along2 = Math.abs(r.n[0]) > Math.abs(opts.upAxis === 'y' ? r.n[2] : r.n[1]);
+        if (along2) take = take.area <= other.area ? take : other;
+      }
+      panels.push({ region: take, thickness: best.gap });
+    }
+    const realTotal = total - dupArea;
+    // plakalara ait olmayan, kayda değer kalan yüzey (plaka kenar şeritleri hariç)
+    const tmax = panels.reduce((m, p) => Math.max(m, p.thickness), 0);
+    let residual = 0;
+    if (panels.length) {
+      for (const r of R) {
+        if (used.has(r)) continue;
+        const lp = regionLoops(pos, r.tris, tol);
+        let per = 0;
+        for (const l of lp.loops) for (let i = 0; i < l.length; i++) per += V.len(V.sub(pos[l[i]], pos[l[(i + 1) % l.length]]));
+        const width = per > 0 ? 2 * r.area / per : 0;
+        if (width > tmax * 1.6 + tol) residual += r.area;
+      }
+    }
+    return {
+      R, total: realTotal, used, dropped, panels, up, blocky: dirs.length <= 8,
+      coverage: pairedArea / Math.max(1e-9, realTotal), residualShare: residual / Math.max(1e-9, realTotal)
+    };
+  }
+
+  function flatten(pos, region, tol) {
+    const lp = regionLoops(pos, region.tris, tol);
+    const loops2d = lp.loops.map(l => G.simplify(l.map(i => [V.dot(pos[i], region.basis.u), V.dot(pos[i], region.basis.v)]), true, 1e-4)).filter(l => l.length >= 3);
+    return { loops2d, open: lp.open, loops3d: lp.loops };
+  }
+
+  /* Plaka olmayan köşeli nesne: her düz yüz ayrı parça (zemine oturan alt yüz hariç) */
+  function facePieces(pos, T, a, tol) {
+    let minUp = Infinity;
+    for (const v of new Set(T.flat())) minUp = Math.min(minUp, V.dot(pos[v], a.up));
+    const out = [];
+    for (const r of a.R) {
+      if (a.dropped.has(r) || r.area < a.total * 0.003) continue;
+      if (Math.abs(V.dot(r.n, a.up)) > 0.9 && Math.abs(V.dot(pos[r.vids[0]], a.up) - minUp) < tol * 10) continue;
+      const f = flatten(pos, r, tol);
+      if (f.loops2d.length) out.push({ loops2d: f.loops2d, thickness: null, kind: 'face' });
+    }
+    return out;
+  }
+
+  /* Katman dilimleme: kalınlık kadar yatay dilimler (yatay kesitler) */
+  function slicePieces(pos, T, opts) {
+    const up = upOf(opts.upAxis);
+    const b = basisFor(up, opts.upAxis);
+    const h = pos.map(p => V.dot(p, up));
+    let lo = Infinity, hi = -Infinity;
+    for (const t of T) for (const i of t) { if (h[i] < lo) lo = h[i]; if (h[i] > hi) hi = h[i]; }
+    const H = hi - lo;
+    if (H <= 1e-6) return { layers: [], step: 0 };
+    const n = Math.max(1, Math.min(400, Math.round(H / opts.layerMm)));
+    const step = H / n;
+    const layers = [];
+    for (let k = 0; k < n; k++) {
+      let z = lo + (k + 0.5) * step;
+      if (h.some(x => Math.abs(x - z) < 1e-6)) z += 2e-6;
+      const segs = [];
+      for (const t of T) {
+        const pts = [];
+        for (let q = 0; q < 3; q++) {
+          const i = t[q], j = t[(q + 1) % 3];
+          if ((h[i] - z) * (h[j] - z) < 0) {
+            const s = (z - h[i]) / (h[j] - h[i]);
+            const P = V.add(pos[i], V.mul(V.sub(pos[j], pos[i]), s));
+            pts.push([V.dot(P, b.u), V.dot(P, b.v), 0]);
+          }
+        }
+        if (pts.length === 2) segs.push(pts);
+      }
+      layers.push({ k, segs });
+    }
+    return { layers, step, n };
   }
 
   /**
-   * meshes: [{name, layer, tris}] ; factor: kaynak birim -> çıktı mm
+   * sources: [{ meshes:[{name, layer, tris}], factor: kaynak birim -> çıktı mm }]
+   * opts: { layerCfg, upAxis, groupBy, solidMode: 'slice'|'faces'|'largest', layerMm }
    */
   function extract(sources, opts) {
     const parts = [], warnings = [];
-    let nonPlanar = 0, openTotal = 0, thick = 0, skippedLayers = 0;
-    const multiNames = [];
+    const mode = opts.solidMode || 'slice';
+    const layerMm = Math.max(0.2, opts.layerMm || 2);
+    let open = 0, splitObjs = 0, faceCount = 0, curved = 0, sliced = 0, sliceLayers = 0;
+    const tol = 0.01;
     for (const src of sources) {
       for (const m of src.meshes) {
         const cfg = opts.layerCfg[m.layer] || {};
-        if (cfg.action === 'ignore') { skippedLayers++; continue; }
+        if (cfg.action === 'ignore') continue;
         const { pos, T } = weld(m.tris, src.factor, 1e-3);
-        const comps = components(T, pos.length);
-        for (const comp of comps) {
-          const r = extractFromComponent(pos, comp, { planeTol: 0.01, upAxis: opts.upAxis });
-          if (!r) continue;
-          openTotal += r.openChains;
-          if (r.planarRatio < 0.2) { if (r.blocky) multiNames.push(m.name); else nonPlanar++; }
-          const hier = EA.parts2d.buildHierarchy(r.loops.map(pts => ({ pts, layer: m.layer, src: m.name })));
+        const pieces = [];
+        for (const comp of components(T, pos.length)) {
+          const a = analyse(pos, comp, { planeTol: tol, upAxis: opts.upAxis });
+          if (!a) continue;
+          if (a.panels.length && a.coverage >= 0.5 && a.residualShare < 0.15) {
+            for (const p of a.panels) {
+              const f = flatten(pos, p.region, tol);
+              open += f.open;
+              if (f.loops2d.length) pieces.push({ loops2d: f.loops2d, thickness: p.thickness, kind: 'panel' });
+            }
+          } else if (mode === 'slice') {
+            const s = slicePieces(pos, comp, { upAxis: opts.upAxis, layerMm });
+            if (s.layers.length) { sliced++; sliceLayers += s.layers.length; pieces.push({ kind: 'slices', slice: s }); }
+          } else if (mode === 'faces' && a.blocky) {
+            const fp = facePieces(pos, comp, a, tol);
+            faceCount += fp.length;
+            pieces.push(...fp);
+          } else {
+            const r = a.R.find(x => !a.dropped.has(x));
+            if (r) {
+              const f = flatten(pos, r, tol);
+              if (!a.blocky) curved++;
+              if (f.loops2d.length) pieces.push({ loops2d: f.loops2d, thickness: null, kind: 'largest' });
+            }
+          }
+        }
+        if (pieces.filter(p => p.kind === 'panel').length > 1) splitObjs++;
+        let idx = 0;
+        const groupFor = (kind, th) => {
+          if (opts.groupBy === 'layer') return cfg.group || m.layer;
+          if (kind === 'face') return 'Kütle yüzeyleri';
+          if (kind === 'slices') return `Katmanlar (${(Math.round(th * 10) / 10).toFixed(1)} mm)`;
+          return th ? (Math.round(th * 10) / 10).toFixed(1) + ' mm' : 'Yüzey (kalınlıksız)';
+        };
+        for (const pc of pieces) {
+          if (pc.kind === 'slices') {
+            const s = pc.slice;
+            // her katmanı 2B parçalara çevir (birleştirme, çift çizgi temizliği, delikler)
+            const built = s.layers.map(L => EA.parts2d.build([{ paths: L.segs.map(sg => ({ layer: '_', pts: sg, closed: false })), factor: 1, name: m.name }], {}, 0.05).parts);
+            built.forEach((ps, k) => {
+              const nextOuters = (built[k + 1] || []).map(q => q.outer);
+              for (const p of ps) {
+                p.engr = []; // açık dilim parçaları kazıma olmasın
+                // üst katmanın izi (istiflerken hizalama için) — yalnızca bu parçanın üzerine düşen kısmı
+                const inside = (x, y) => G.pointInPoly(x, y, p.outer) && !p.holes.some(hl => G.pointInPoly(x, y, hl));
+                const rings = [p.outer].concat(p.holes);
+                // a-b doğru parçasını parçanın kenarlarıyla kesiştiği yerlerden böl, içeride kalanları döndür
+                const clip = (a, b) => {
+                  const ts = [0, 1];
+                  const dx = b[0] - a[0], dy = b[1] - a[1];
+                  for (const ring of rings) for (let i = 0; i < ring.length; i++) {
+                    const c = ring[i], d = ring[(i + 1) % ring.length];
+                    const ex = d[0] - c[0], ey = d[1] - c[1];
+                    const den = dx * ey - dy * ex;
+                    if (Math.abs(den) < 1e-12) continue;
+                    const t = ((c[0] - a[0]) * ey - (c[1] - a[1]) * ex) / den;
+                    const u = ((c[0] - a[0]) * dy - (c[1] - a[1]) * dx) / den;
+                    if (t > 1e-9 && t < 1 - 1e-9 && u >= -1e-9 && u <= 1 + 1e-9) ts.push(t);
+                  }
+                  ts.sort((x, y) => x - y);
+                  const P = t => [a[0] + dx * t, a[1] + dy * t];
+                  const out = [];
+                  for (let i = 0; i + 1 < ts.length; i++) {
+                    if (ts[i + 1] - ts[i] < 1e-9) continue;
+                    const m = P((ts[i] + ts[i + 1]) / 2);
+                    if (inside(m[0], m[1])) out.push([P(ts[i]), P(ts[i + 1])]);
+                  }
+                  return out;
+                };
+                for (const o of nextOuters) {
+                  let run = null, last = null;
+                  for (let i = 0; i < o.length; i++) {
+                    for (const [s0, s1] of clip(o[i], o[(i + 1) % o.length])) {
+                      if (run && last && Math.hypot(last[0] - s0[0], last[1] - s0[1]) < 1e-6) run.push(s1);
+                      else { run = [s0, s1]; p.engr.push({ pts: run, closed: false }); }
+                      last = s1;
+                    }
+                  }
+                }
+                p.thickness = s.step;
+                p.group = groupFor('slices', s.step);
+                p.objName = `${m.name} · kat ${k + 1}/${s.n}`;
+                p.layerNo = k + 1;
+                parts.push(p);
+              }
+            });
+            continue;
+          }
+          idx++;
+          const hier = EA.parts2d.buildHierarchy(pc.loops2d.map(pts => ({ pts, layer: m.layer, src: m.name })));
           for (const p of hier) {
-            p.thickness = r.thickness;
-            const minDim = Math.min(p.bb.w, p.bb.h);
-            if (r.thickness && r.thickness > minDim * 0.6) thick++;
-            let g;
-            if (opts.groupBy === 'layer') g = (cfg.group || m.layer);
-            else g = r.thickness ? (Math.round(r.thickness * 10) / 10).toFixed(1) + ' mm' : 'Yüzey (kalınlıksız)';
-            p.group = g;
-            p.objName = m.name;
+            p.thickness = pc.thickness;
+            p.group = groupFor(pc.kind, pc.thickness);
+            p.objName = pieces.length > 1 ? `${m.name} · ${idx}` : m.name;
             parts.push(p);
           }
         }
       }
     }
-    if (multiNames.length) {
-      const ad = multiNames.slice(0, 3).map(n => '"' + n + '"').join(', ') + (multiNames.length > 3 ? ' …' : '');
-      warnings.push(`${ad}: birbirine bitişik birçok parçadan (ya da bloktan) oluşan tek bir nesne. Uygulama her nesneden yalnızca tek bir düz parça çıkarabildiği için sonuç yanlış olur. Lazerde ayrı kesilecek her duvarı / döşemeyi / katmanı Rhino'da ayrı nesne, SketchUp'ta ayrı grup yap.`);
-    }
-    if (nonPlanar) warnings.push(nonPlanar + ' nesne büyük ölçüde eğri yüzeyli; yalnızca en büyük düz yüzü alındı.');
-    if (thick) warnings.push(thick + ' nesne ince bir plaka değil, kalın bir blok gibi görünüyor. Uygulama her nesneden tek bir düz parça çıkarır: lazer için her duvarı, döşemeyi ya da kot katmanını ayrı bir grup / nesne yap. Tüm model tek gruptaysa bütün bina tek parça sayılır.');
-    if (openTotal) warnings.push(openTotal + ' kapanmayan kenar zinciri atlandı (modelde açık kenar / bozuk ağ olabilir).');
+    if (splitObjs) warnings.push(`${splitObjs} nesne birden fazla parçadan oluşuyordu; otomatik olarak ayrıldı (gruplamana gerek yok). Birleşik duvarlarda bir yöndeki duvarlar tam boy, diğer yöndekiler aralarına oturacak boyda çıkarıldı.`);
+    if (sliced) warnings.push(`${sliced} kütle / eğri nesne ${layerMm} mm'lik katmanlara dilimlendi (${sliceLayers} katman). Katmanları sırayla üst üste yapıştır: her katmana bir üstteki katmanın izi mavi olarak kazındı, parça listesinde "kat 1, 2…" sırası yazıyor.`);
+    if (faceCount) warnings.push(`${faceCount} kütle yüzeyi (cephe, çatı) ayrı parça olarak çıkarıldı; zemine oturan alt yüzler hariç. Köşelerde malzeme kalınlığı kadar bindirme olacağını hesaba kat.`);
+    if (curved) warnings.push(curved + ' nesne büyük ölçüde eğri yüzeyli; yalnızca en büyük düz yüzü alındı.');
+    if (open) warnings.push(open + ' kapanmayan kenar zinciri atlandı (modelde açık kenar / bozuk ağ olabilir).');
     return { parts, warnings };
   }
 
