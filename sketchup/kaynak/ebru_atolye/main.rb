@@ -1,0 +1,98 @@
+# encoding: UTF-8
+# Menü, araç çubuğu ve ortak yardımcılar
+require 'sketchup.rb'
+require 'json'
+
+module EbruAtolye
+  SITE = 'https://mbilalkelleci.github.io/atolye/'.freeze unless defined?(SITE)
+
+  # Bir sonraki "boş anda" çalıştır (modal pencereler için güvenli zamanlayıcı)
+  def self.sonra(saniye = 0, &blk)
+    id = nil
+    id = UI.start_timer(saniye, false) do
+      UI.stop_timer(id) if id
+      blk.call
+    end
+  end
+
+  # Geri alınabilir tek işlem; hata olursa her şeyi geri sarar
+  def self.islem(ad)
+    model = Sketchup.active_model
+    model.start_operation(ad, true)
+    sonuc = yield
+    model.commit_operation
+    sonuc
+  rescue Exception => e
+    model.abort_operation
+    raise e
+  end
+
+  def self.hata(e)
+    puts "[Ebru Atölye] #{e.class}: #{e.message}"
+    puts e.backtrace.first(8).join("\n") if e.backtrace
+    UI.messagebox("Bir sorun oldu, işlem geri alındı.\n\n#{e.message}")
+  end
+
+  # Ondalık virgülü de kabul eden sayı okuma
+  def self.sayi(metin, varsayilan)
+    s = metin.to_s.strip.tr(',', '.')
+    s.empty? ? varsayilan : s.to_f
+  end
+
+  def self.komut(ad, ipucu, simge, &blk)
+    c = UI::Command.new(ad) do
+      begin
+        blk.call
+      rescue Exception => e
+        hata(e)
+      end
+    end
+    c.tooltip = ad
+    c.status_bar_text = ipucu
+    yol = File.join(PLUGIN_DIR, 'simgeler', simge + '.svg')
+    if Sketchup.platform == :platform_win && File.exist?(yol)
+      c.small_icon = yol
+      c.large_icon = yol
+    end
+    c
+  end
+end
+
+%w[temizlik duvar sahneler lazer guncelleme].each do |dosya|
+  require File.join(EbruAtolye::PLUGIN_DIR, dosya)
+end
+
+module EbruAtolye
+  unless file_loaded?(__FILE__)
+    k = {}
+    k[:temizle] = komut('Modeli temizle', 'Ters yüzleri düzeltir, gereksiz çizgileri siler, kullanılmayanları temizler', 'temizle') { Temizlik.calistir }
+    k[:duvar]   = komut('Çizgilerden duvar ör', 'Seçili plan çizgilerinden kalınlık ve yükseklik vererek duvar oluşturur', 'duvar') { Duvar.calistir }
+    k[:pencere] = komut('Pencere boşluğu aç', 'Duvara tıkla: verilen ölçüde pencere boşluğu açar', 'pencere') { Duvar.bosluk_araci(:pencere) }
+    k[:kapi]    = komut('Kapı boşluğu aç', 'Duvara tıkla: verilen ölçüde kapı boşluğu açar', 'kapi') { Duvar.bosluk_araci(:kapi) }
+    k[:sahne]   = komut('Jüri sahnelerini kur', 'Perspektif, aksonometri, plan ve dört görünüş sahnesini tek seferde kurar', 'sahne') { Sahneler.kur }
+    k[:gorsel]  = komut('Sahneleri görsel olarak kaydet', 'Tüm sahneleri yüksek çözünürlüklü PNG olarak kaydeder', 'gorsel') { Sahneler.disa_aktar }
+    k[:lazer]   = komut('Lazer kesim için dışa aktar', 'Seçili grupları Lazer Kesim Hazırlayıcı için OBJ olarak kaydeder', 'lazer') { Lazer.disa_aktar }
+
+    menu = UI.menu('Plugins').add_submenu('Ebru Atölye')
+    [:temizle, nil, :duvar, :pencere, :kapi, nil, :sahne, :gorsel, nil, :lazer, nil].each do |key|
+      key ? menu.add_item(k[key]) : menu.add_separator
+    end
+    menu.add_item('Atölye web uygulamasını aç') { UI.openURL(SITE) }
+    menu.add_item('Güncellemeleri denetle') { Guncelleme.kontrol(false) }
+    menu.add_item('Hakkında') do
+      UI.messagebox("Ebru Atölye #{VERSION}\n\nJüri dönemi için SketchUp araçları.\nYeni sürümler kendiliğinden gelir.\n\n#{SITE}")
+    end
+
+    tb = UI::Toolbar.new('Ebru Atölye')
+    [:temizle, :duvar, :pencere, :kapi, :sahne, :gorsel, :lazer].each_with_index do |key, i|
+      tb.add_separator if [1, 4, 6].include?(i)
+      tb.add_item(k[key])
+    end
+    tb.get_last_state == TB_NEVER_SHOWN ? tb.show : tb.restore
+
+    # açılıştan biraz sonra sessizce güncelleme denetle (günde bir kez)
+    sonra(10) { Guncelleme.kontrol(true) }
+
+    file_loaded(__FILE__)
+  end
+end

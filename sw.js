@@ -1,13 +1,13 @@
 /* Servis çalışanı: önce ağdan en yeni sürümü al, internet yoksa kayıtlı kopyayı aç.
    CACHE adı yayinla.ps1 tarafından her yayında otomatik değiştirilir. */
-const CACHE = 'atolye-2026.11.28-2135';
+const CACHE = 'atolye-2026.11.28-2152';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './version.json',
   './assets/style.css',
   './assets/js/core/geom.js', './assets/js/core/parsers.js', './assets/js/core/parts2d.js',
   './assets/js/core/panels3d.js', './assets/js/core/font.js', './assets/js/core/nesting.js',
   './assets/js/core/export.js', './assets/js/core/samples.js',
-  './assets/js/tools/lazer.js', './assets/js/app.js',
+  './assets/js/tools/lazer.js', './assets/js/tools/sketchup.js', './assets/js/app.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'
 ];
 

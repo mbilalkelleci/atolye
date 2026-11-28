@@ -320,7 +320,13 @@
     const lines = text.split(/\r\n|\r|\n/);
     for (let raw of lines) {
       const line = raw.trim();
-      if (!line || line[0] === '#') continue;
+      if (!line) continue;
+      if (line[0] === '#') {
+        // "# birim: mm" (Ebru Atölye SketchUp eklentisi) veya "# units: m"
+        const u = line.match(/^#\s*(?:birim|units?)\s*:\s*(mm|cm|m|in|inch)\b/i);
+        if (u) res.unitMm = { mm: 1, cm: 10, m: 1000, in: 25.4, inch: 25.4 }[u[1].toLowerCase()];
+        continue;
+      }
       const sp = line.indexOf(' ');
       const tag = sp < 0 ? line : line.slice(0, sp);
       const rest = sp < 0 ? '' : line.slice(sp + 1).trim();

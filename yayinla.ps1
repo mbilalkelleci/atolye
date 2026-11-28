@@ -17,7 +17,32 @@ $t = [IO.File]::ReadAllText($sw, $utf8)
 $t = [regex]::Replace($t, "const CACHE = '[^']*';", "const CACHE = 'atolye-$v';")
 [IO.File]::WriteAllText($sw, $t, $utf8)
 
-# 3) GitHub'a gonder
+# 3) SketchUp eklentisini paketle (sketchup/kaynak -> sketchup/ebru_atolye.rbz + surum.json)
+$kaynak = Join-Path $PSScriptRoot 'sketchup\kaynak'
+if (Test-Path -LiteralPath $kaynak) {
+  $kaynak = (Resolve-Path -LiteralPath $kaynak).Path
+  Add-Type -AssemblyName System.IO.Compression
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $rbz = Join-Path $PSScriptRoot 'sketchup\ebru_atolye.rbz'
+  if (Test-Path -LiteralPath $rbz) { Remove-Item -LiteralPath $rbz -Force }
+  $zip = [System.IO.Compression.ZipFile]::Open($rbz, 'Create')
+  try {
+    Get-ChildItem -LiteralPath $kaynak -Recurse -File | ForEach-Object {
+      $rel = $_.FullName.Substring($kaynak.Length + 1).Replace('\', '/')
+      [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $rel)
+    }
+  } finally { $zip.Dispose() }
+  $yukleyici = [IO.File]::ReadAllText((Join-Path $kaynak 'ebru_atolye.rb'), $utf8)
+  $eklentiSurum = [regex]::Match($yukleyici, "VERSION = '([^']+)'").Groups[1].Value
+  $notDosyasi = Join-Path $PSScriptRoot 'sketchup\surum-notlari.txt'
+  $notlar = ''
+  if (Test-Path -LiteralPath $notDosyasi) { $notlar = [IO.File]::ReadAllText($notDosyasi, $utf8).Trim() }
+  $json = (@{ version = $eklentiSurum; notlar = $notlar } | ConvertTo-Json -Compress)
+  [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'sketchup\surum.json'), $json, $utf8)
+  Write-Host "SketchUp eklentisi paketlendi: surum $eklentiSurum"
+}
+
+# 4) GitHub'a gonder
 git add -A
 git commit -q -m $Mesaj
 if ($LASTEXITCODE -ne 0) { throw "git commit basarisiz" }

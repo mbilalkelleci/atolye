@@ -78,7 +78,7 @@ a.tool-card:hover { transform: translateY(-2px); border-color: var(--accent); }
 .go.soon { color: var(--ink-2); font-family: var(--mono); font-weight: 400; }
 
 /* ortak kontroller */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; }
+.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 13px; }
 .btn:hover { filter: brightness(1.06); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-2); }
@@ -198,7 +198,25 @@ td:nth-child(3) { font-family: var(--mono); }
 .toast.bad { background: var(--cut); color: #fff; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* SketchUp eklentisi sayfası */
+.su { max-width: 1040px; margin: 0 auto; padding: 24px 24px 64px; display: flex; flex-direction: column; gap: 14px; }
+.su-hero { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 28px; }
+.su-hero h1 { font-size: clamp(26px, 4vw, 36px); letter-spacing: -.02em; margin: 0 0 10px; }
+.su-hero .lead { margin-bottom: 18px; }
+.su-hero-ico { flex: none; opacity: .9; }
+.su-steps { padding-left: 20px; margin: 6px 0 4px; }
+.su-steps li { margin-bottom: 8px; }
+.su-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.su-feat { display: flex; gap: 14px; align-items: flex-start; }
+.su-feat img { flex: none; background: #fff; border-radius: 8px; padding: 4px; border: 1px solid var(--line); }
+.su-feat h4 { margin: 2px 0 4px; font-size: 14.5px; }
+.su-feat p { margin: 0 0 8px; color: var(--ink-2); font-size: 13px; }
+.tag-s { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+
 @media (max-width: 900px) {
+  .su { padding: 16px; }
+  .su-hero { padding: 20px; }
+  .su-hero-ico { display: none; }
   .lz { grid-template-columns: 1fr; padding: 16px; }
   .lz-side { position: static; max-height: none; }
   .statsbar { position: static; }
