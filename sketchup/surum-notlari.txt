@@ -1,1 +1,1 @@
-Lazer düğmesi artık Lazer Kesim Hazırlayıcı'yı SketchUp'ın içinde açıyor: seçili parçalar kendiliğinden yükleniyor, parçalara ayrılıyor, plakaya diziliyor ve DXF/SVG dosyaları doğrudan SketchUp'tan kaydediliyor.
+Lazer penceresi açılamazsa (internet yok ya da SketchUp'ın bağlantısı engelli) artık boş kalmıyor: eklenti parçaları dosya olarak kaydetmeyi öneriyor. Dosyayı tarayıcıdaki Lazer Kesim Hazırlayıcı'ya sürüklemek yeterli.

@@ -1,1 +1,1 @@
-{"version":"1.1.0","notlar":"Lazer düğmesi artık Lazer Kesim Hazırlayıcı\u0027yı SketchUp\u0027ın içinde açıyor: seçili parçalar kendiliğinden yükleniyor, parçalara ayrılıyor, plakaya diziliyor ve DXF/SVG dosyaları doğrudan SketchUp\u0027tan kaydediliyor."}
+{"version":"1.1.1","notlar":"Lazer penceresi açılamazsa (internet yok ya da SketchUp\u0027ın bağlantısı engelli) artık boş kalmıyor: eklenti parçaları dosya olarak kaydetmeyi öneriyor. Dosyayı tarayıcıdaki Lazer Kesim Hazırlayıcı\u0027ya sürüklemek yeterli."}

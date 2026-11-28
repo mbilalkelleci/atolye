@@ -4,6 +4,8 @@
 # Eski sürümler / yedek yol: OBJ dosyası (mm) olarak kaydeder.
 module EbruAtolye
   module Lazer
+    BEKLEME_SN = 20 # pencere bu sürede açılmazsa dosyaya kaydetmeyi öner
+
     # ------------------------------------------------------------ SketchUp içinde aç
     def self.ac
       nesneler = parcalar(true)
@@ -12,23 +14,43 @@ module EbruAtolye
         dosyaya_kaydet(nesneler)
         return
       end
+      @nesneler = nesneler
       @bekleyen = ["#{model_adi}_sketchup.obj", obj_metni(nesneler)]
-      if @pencere && @pencere.visible?
+      if @pencere && @pencere.visible? && @hazir
         gonder
         @pencere.bring_to_front
         return
       end
+      @pencere.close if @pencere && @pencere.visible?
+      @hazir = false
       @pencere = UI::HtmlDialog.new(
         dialog_title: 'Ebru Atölye · Lazer Kesim Hazırlayıcı',
         preferences_key: 'EbruAtolyeLazer',
         width: 1360, height: 880, min_width: 900, min_height: 600,
         style: UI::HtmlDialog::STYLE_DIALOG, scrollable: true, resizable: true
       )
-      @pencere.add_action_callback('ebruHazir') { |_ctx| gonder }
+      @pencere.add_action_callback('ebruHazir') { |_ctx| @hazir = true; gonder }
       @pencere.add_action_callback('ebruKaydet') { |_ctx, ad, b64| kaydet(ad.to_s, b64.to_s) }
       @pencere.set_url(EbruAtolye::SITE + '#/lazer')
       @pencere.show
       Sketchup.status_text = "#{nesneler.size} parça Lazer Kesim Hazırlayıcı'ya gönderiliyor…"
+      bu_pencere = @pencere
+      EbruAtolye.sonra(BEKLEME_SN) { acilmadiysa_yedek(bu_pencere) }
+    end
+
+    # Pencere sayfayı yükleyemediyse (internet yok / güvenlik duvarı SketchUp'ı engelliyor)
+    # boş pencere bırakmak yerine dosya olarak kaydetmeyi öner
+    def self.acilmadiysa_yedek(pencere)
+      # hazırsa, yenisi açıldıysa ya da kullanıcı pencereyi kendisi kapattıysa karışma
+      return if @hazir || !pencere.equal?(@pencere) || !pencere.visible?
+      pencere.close
+      @pencere = nil
+      Sketchup.status_text = ''
+      mesaj = "Lazer Kesim penceresi açılamadı.\n\n" \
+              "Büyük ihtimalle SketchUp'ın internete çıkışı engelli (güvenlik duvarı) ya da bağlantı yok.\n\n" \
+              "Parçaları OBJ dosyası olarak kaydedeyim mi? Sonra dosyayı tarayıcıdaki Lazer Kesim Hazırlayıcı'ya " \
+              "sürüklemen yeterli; sonuç aynı."
+      dosyaya_kaydet(@nesneler) if @nesneler && UI.messagebox(mesaj, MB_YESNO) == IDYES
     end
 
     # Sayfa hazır olunca (ve her yeniden açılışta) bekleyen parçaları gönder

@@ -6,7 +6,7 @@ require 'sketchup.rb'
 require 'extensions.rb'
 
 module EbruAtolye
-  VERSION = '1.1.0'.freeze unless defined?(VERSION)
+  VERSION = '1.1.1'.freeze unless defined?(VERSION)
   PLUGIN_DIR = File.join(File.dirname(__FILE__).dup.force_encoding('UTF-8'), 'ebru_atolye') unless defined?(PLUGIN_DIR)
 
   unless file_loaded?(__FILE__)
