@@ -78,6 +78,46 @@
     document.getElementById('appVersion').textContent = 'yerel kopya';
   }
 
+  /* ---- Sürpriz mesaj: mesaj.json'daki yeni mesaj bir kez, ekranın ortasında gösterilir ---- */
+  const MSG_KEY = 'ea.mesaj.son';
+  let shownMsg = null;
+  function seenMsg() { try { return localStorage.getItem(MSG_KEY); } catch (e) { return shownMsg; } }
+  function markMsg(id) { shownMsg = id; try { localStorage.setItem(MSG_KEY, id); } catch (e) { /* yok say */ } }
+  async function checkMessage() {
+    let m;
+    try { m = await (await fetch('mesaj.json', { cache: 'no-store' })).json(); } catch (e) { return; }
+    if (!m || !m.id || !m.metin || m.id === seenMsg() || m.id === shownMsg || document.querySelector('.love')) return;
+    showMessage(m);
+  }
+  function showMessage(m) {
+    shownMsg = m.id;
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const hearts = Array.from({ length: 28 }, (_, i) => {
+      const left = (i * 37) % 100, delay = (i * 0.37) % 6, size = 14 + (i * 7) % 26, dur = 6 + (i * 3) % 5;
+      return `<span class="love-h" style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s;font-size:${size}px">❤</span>`;
+    }).join('');
+    const el = document.createElement('div');
+    el.className = 'love';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', m.metin);
+    el.innerHTML = `<div class="love-bg">${hearts}</div>
+      <div class="love-card">
+        <div class="love-big" aria-hidden="true">❤</div>
+        <p class="love-text">${esc(m.metin)}</p>
+        ${m.alt ? `<p class="love-sub">${esc(m.alt)}</p>` : ''}
+        <button class="love-btn" aria-label="Kapat">❤ Ben de</button>
+      </div>`;
+    const close = () => { markMsg(m.id); el.classList.add('out'); setTimeout(() => el.remove(), 400); };
+    el.addEventListener('click', e => { if (e.target === el || e.target.closest('.love-btn')) close(); });
+    document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { document.removeEventListener('keydown', k); close(); } });
+    document.body.appendChild(el);
+  }
+  if (online) {
+    setTimeout(checkMessage, 800);
+    setInterval(checkMessage, 2 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkMessage(); });
+  }
+
   let installEvt = null;
   const installBtn = document.getElementById('installBtn');
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; installBtn.hidden = false; });

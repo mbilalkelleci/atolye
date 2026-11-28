@@ -198,6 +198,24 @@ td:nth-child(3) { font-family: var(--mono); }
 .toast.bad { background: var(--cut); color: #fff; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* Sürpriz mesaj */
+.love { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 50% 45%, rgba(214, 51, 84, .55), rgba(40, 8, 18, .82)); animation: love-in .5s ease both; overflow: hidden; }
+.love.out { animation: love-out .4s ease both; }
+.love-bg { position: absolute; inset: 0; pointer-events: none; }
+.love-h { position: absolute; bottom: -40px; color: #ff6b8b; opacity: .85; animation: love-up linear infinite; text-shadow: 0 0 12px rgba(255, 80, 120, .6); }
+.love-card { position: relative; text-align: center; background: #fff; color: #2b1218; border-radius: 22px; padding: 36px 48px 30px; box-shadow: 0 30px 90px -20px rgba(0, 0, 0, .6); animation: love-pop .7s cubic-bezier(.2, 1.6, .4, 1) .15s both; max-width: min(520px, 100%); }
+.love-big { font-size: 74px; line-height: 1; color: #e0284f; animation: love-beat 1.1s ease-in-out infinite; }
+.love-text { font-size: clamp(32px, 6vw, 48px); font-weight: 800; letter-spacing: -.02em; margin: 14px 0 6px; }
+.love-sub { font-size: 16px; color: #7a4a55; margin: 0 0 6px; }
+.love-btn { margin-top: 18px; border: 0; background: #e0284f; color: #fff; font-weight: 700; font-size: 15px; padding: 10px 22px; border-radius: 99px; cursor: pointer; }
+.love-btn:hover { filter: brightness(1.08); }
+@keyframes love-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes love-out { to { opacity: 0; } }
+@keyframes love-pop { from { opacity: 0; transform: scale(.6) translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes love-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } }
+@keyframes love-up { from { transform: translateY(0) rotate(0); opacity: 0; } 10% { opacity: .9; } to { transform: translateY(-115vh) rotate(25deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .love-h { display: none; } .love-big, .love-card { animation: none; } }
+
 /* Kılavuz */
 .k { max-width: 1180px; margin: 0 auto; padding: 24px 24px 80px; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; align-items: start; }
 .k-toc { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; display: flex; flex-direction: column; gap: 14px; font-size: 13px; }
