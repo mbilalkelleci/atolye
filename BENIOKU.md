@@ -1,0 +1,26 @@
+# Ebru Mimarlık Atölyesi
+
+Jüri dönemi için küçük araçlardan oluşan bir uygulama. İnternet gerekmez, kurulum yok. Dosyalar bilgisayardan dışarı çıkmaz.
+
+**Açmak için:** `index.html` dosyasına çift tıkla (Chrome veya Edge'de açılır).
+Klasörü olduğu gibi kopyalayıp USB'yle ya da Drive'la başka bir bilgisayara da taşıyabilirsin.
+
+## Araç 1 · Lazer Kesim Hazırlayıcı
+
+1. Rhino'da parçaları seç, **Dosya › Seçileni Dışa Aktar**
+   - 3B modelden: **OBJ** (önerilen; her parça ayrı bir katı nesne olmalı)
+   - Düz çizilmiş parçalardan: **DXF**
+2. Dosyayı uygulamaya sürükle, **birimi** (Rhino model birimi) ve **maket ölçeğini** seç.
+3. Plaka ölçüsünü seç (60×40, 90×60, maket kartonu 50×70…).
+4. **DXF indir (.zip)**: her plaka için ayrı bir dosya ve bir parça listesi iner.
+
+Uygulamanın yaptıkları:
+- 3B modeldeki her nesnenin düz yüzünü bulur ve parçayı düzleme yatırır. Pencere/kapı boşlukları delik olarak kalır.
+- Parçaları kalınlıklarına göre malzeme gruplarına ayırır (2 mm, 3 mm…).
+- Kopuk çizgileri birleştirir, üst üste binen çift çizgileri siler (lazer aynı yeri iki kez yakmaz).
+- Parçaları en az plaka kullanacak şekilde dizer ve A1, A2… diye numara kazır.
+- Kesim çizgileri kırmızı (255,0,0), kazıma çizgileri mavi (0,0,255) olur. Çizgi kalınlığı 0,01 mm, birim mm'dir.
+
+## Yeni araç eklemek (geliştirici notu)
+
+`assets/js/tools/` altına yeni bir dosya ekle. Dosyada `EA.tools.push({ id, title, desc, icon, status: 'ready', mount(el) })` çağrılsın. Sonra `index.html`'e o dosyanın `<script>` satırını ekle. Yeni araç ana menüde kendiliğinden görünür.

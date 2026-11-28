@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ebru Mimarlık Atölyesi</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='22' rx='2' fill='%23c8553d'/%3E%3Cpath d='M9 11h6v6H9zM18 11h5v10h-5z' fill='none' stroke='white' stroke-width='1.8'/%3E%3C/svg%3E">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="theme-color" content="#c8553d">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="22" rx="2" fill="currentColor"/><path d="M9 11h6v6H9zM18 11h5v10h-5z" fill="none" stroke="var(--bg)" stroke-width="1.8"/></svg></span>
+      <span>Ebru Mimarlık Atölyesi</span>
+    </a>
+    <span class="crumb" data-crumb hidden></span>
+    <span class="spacer"></span>
+    <span class="offline">dosyaların bilgisayarından çıkmaz · <span id="appVersion"></span></span>
+    <button class="btn sm" id="installBtn" hidden>Uygulamayı yükle</button>
+  </header>
+  <div class="update-bar" id="updateBar" hidden>
+    <span>Yeni sürüm hazır ✨</span>
+    <button class="btn sm" id="updateBtn">Şimdi yenile</button>
+  </div>
+  <div id="app"></div>
+
+  <script src="assets/js/core/geom.js"></script>
+  <script src="assets/js/core/parsers.js"></script>
+  <script src="assets/js/core/parts2d.js"></script>
+  <script src="assets/js/core/panels3d.js"></script>
+  <script src="assets/js/core/font.js"></script>
+  <script src="assets/js/core/nesting.js"></script>
+  <script src="assets/js/core/export.js"></script>
+  <script src="assets/js/core/samples.js"></script>
+  <script src="assets/js/tools/lazer.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
