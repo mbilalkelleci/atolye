@@ -1,1 +1,4 @@
-Yeni: Extensions › Ebru Atölye › "Nasıl kullanılır?" menüsü her aracı adım adım ve çizimlerle anlatan kılavuzu açıyor. Uyarı mesajları da kılavuza yönlendiriyor.
+• Yeni: "Bu görünümü kaydet" — ekranda o an ne görünüyorsa (sahne gerekmeden) yüksek çözünürlüklü PNG olarak kaydeder.
+• Yeni: "Normal görünüme dön" — kesiti kapatır, perspektife döner.
+• Yeni: "Jüri sahnelerini kaldır" ve menüde "Araç çubuğunu göster".
+• Düzeltme: Jüri sahnelerinde perspektif ve görünüşlere geçince model artık kesik kalmıyor.

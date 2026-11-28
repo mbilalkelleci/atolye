@@ -73,13 +73,17 @@ module EbruAtolye
     k[:sahne]   = komut('Jüri sahnelerini kur', 'Perspektif, aksonometri, plan ve dört görünüş sahnesini tek seferde kurar', 'sahne') { Sahneler.kur }
     k[:gorsel]  = komut('Sahneleri görsel olarak kaydet', 'Tüm sahneleri yüksek çözünürlüklü PNG olarak kaydeder', 'gorsel') { Sahneler.disa_aktar }
     k[:lazer]   = komut('Lazer kesim dosyası hazırla', 'Seçili grupları Lazer Kesim Hazırlayıcı\'ya gönderir: parçalara ayırır, plakaya dizer, DXF/SVG verir', 'lazer') { Lazer.ac }
+    k[:foto]    = komut('Bu görünümü kaydet', 'Ekranda o an görünen görüntüyü yüksek çözünürlüklü PNG olarak kaydeder', 'foto') { Sahneler.gorunumu_kaydet }
+    k[:normal]  = komut('Normal görünüme dön', 'Kesiti kapatır, perspektife döner: modellemeye kaldığın yerden devam et', 'normal') { Sahneler.normale_don }
+    k[:kaldir]  = komut('Jüri sahnelerini kaldır', 'Eklentinin kurduğu jüri sahnelerini ve plan kesitini siler (kendi sahnelerine dokunmaz)', 'sahne') { Sahneler.kaldir }
 
     menu = UI.menu('Plugins').add_submenu('Ebru Atölye')
-    [:temizle, nil, :duvar, :pencere, :kapi, nil, :sahne, :gorsel, nil, :lazer].each do |key|
+    [:temizle, nil, :duvar, :pencere, :kapi, nil, :sahne, :normal, :kaldir, :gorsel, :foto, nil, :lazer].each do |key|
       key ? menu.add_item(k[key]) : menu.add_separator
     end
     menu.add_item(komut('Lazer için OBJ dosyası kaydet', 'Seçili grupları mm cinsinden OBJ dosyasına yazar', 'lazer') { Lazer.disa_aktar })
     menu.add_separator
+    menu.add_item('Araç çubuğunu göster') { @toolbar.show if @toolbar }
     menu.add_item('Nasıl kullanılır? (kılavuz)') { UI.openURL(SITE + '#/kilavuz/sketchup') }
     menu.add_item('Atölye web uygulamasını aç') { UI.openURL(SITE) }
     menu.add_item('Güncellemeleri denetle') { Guncelleme.kontrol(false) }
@@ -88,11 +92,12 @@ module EbruAtolye
     end
 
     tb = UI::Toolbar.new('Ebru Atölye')
-    [:temizle, :duvar, :pencere, :kapi, :sahne, :gorsel, :lazer].each_with_index do |key, i|
-      tb.add_separator if [1, 4, 6].include?(i)
+    [:temizle, :duvar, :pencere, :kapi, :sahne, :normal, :gorsel, :foto, :lazer].each_with_index do |key, i|
+      tb.add_separator if [1, 4, 6, 8].include?(i)
       tb.add_item(k[key])
     end
     tb.get_last_state == TB_NEVER_SHOWN ? tb.show : tb.restore
+    @toolbar = tb
 
     # açılıştan biraz sonra sessizce güncelleme denetle (günde bir kez)
     sonra(10) { Guncelleme.kontrol(true) }

@@ -43,32 +43,109 @@ module EbruAtolye
         ro['DisplaySectionPlanes'] = false
         ro['DisplaySectionCuts'] = true
 
-        kesit = nil
-        if sahneler.any? { |s| s[0] == :plan }
+        kesitleri_kapat(model)
+        taban = model.pages.size
+        # Önce kesitsiz sahneler: kesit düzlemi henüz yokken kaydedildikleri için
+        # bu sahnelere geçince model her zaman tam (kesilmemiş) görünür.
+        sahneler.each_with_index do |(tur, ad), i|
+          next if tur == :plan
+          view.camera = kamera(tur, hedef, uzak, eski_kamera)
+          view.zoom_extents unless tur == :perspektif && eski_kamera.perspective?
+          model.pages.add(ONEK + ad, PAGE_USE_ALL, [taban + i, model.pages.size].min)
+        end
+        plan_sira = sahneler.index { |s| s[0] == :plan }
+        if plan_sira
           # normal aşağı bakıyor: kesitin altında kalan kısım görünür
           kesit = model.entities.add_section_plane([hedef.x, hedef.y, kesit_z], [0, 0, -1])
           kesit.set_attribute(SOZLUK, 'plan', true)
           kesit.name = 'Plan kesiti' if kesit.respond_to?(:name=)
+          kesit.activate
+          ro['DisplaySectionCuts'] = true
+          view.camera = kamera(:plan, hedef, uzak, eski_kamera)
+          view.zoom_extents
+          model.pages.add(ONEK + 'Plan', PAGE_USE_ALL, [taban + plan_sira, model.pages.size].min)
         end
-
-        sahneler.each do |tur, ad|
-          if tur == :plan
-            kesit.activate
-          else
-            model.entities.active_section_plane = nil
-          end
-          view.camera = kamera(tur, hedef, uzak, eski_kamera)
-          view.zoom_extents unless tur == :perspektif && eski_kamera.perspective?
-          sayfa = model.pages.add(ONEK + ad)
-          sayfa.use_section_planes = true
-        end
-        model.entities.active_section_plane = nil
+        # modellemeye kesitsiz devam edilsin
+        kesitleri_kapat(model)
       end
       ilk = model.pages.to_a.find { |p| p.name.start_with?(ONEK) }
       model.pages.selected_page = ilk if ilk
       UI.messagebox("#{sahneler.size} sahne kuruldu (üstteki sekmeler).\n\n" \
                     "Plan kesiti zeminden #{c[0]} cm yukarıda. Yüksekliği değiştirmek için bu komutu tekrar çalıştırman yeterli.\n\n" \
                     "Görselleri almak için: Ebru Atölye › Sahneleri görsel olarak kaydet.")
+    end
+
+    # Modeldeki etkin kesitleri kapat; kapanmazsa kesit görüntüsünü gizle
+    def self.kesitleri_kapat(model)
+      begin
+        model.entities.active_section_plane = nil
+      rescue StandardError
+        nil
+      end
+      model.entities.grep(Sketchup::SectionPlane).each do |s|
+        next unless s.respond_to?(:active?) && s.active?
+        model.rendering_options['DisplaySectionCuts'] = false
+      end
+    end
+
+    # ------------------------------------------------------------ normal görünüm / kaldırma
+    def self.normale_don
+      model = Sketchup.active_model
+      view = model.active_view
+      EbruAtolye.islem('Ebru: Normal görünüm') do
+        model.rendering_options['DisplaySectionCuts'] = true
+        kesitleri_kapat(model)
+      end
+      kam = view.camera
+      kam.perspective = true unless kam.perspective?
+      view.zoom_extents
+      Sketchup.status_text = 'Normal görünüm: kesit kapalı, perspektif açık. Modellemeye devam edebilirsin.'
+    end
+
+    def self.kaldir
+      model = Sketchup.active_model
+      sayfalar = model.pages.to_a.select { |p| p.name.start_with?(ONEK) }
+      kesitler = model.entities.grep(Sketchup::SectionPlane).select { |s| s.get_attribute(SOZLUK, 'plan') }
+      if sayfalar.empty? && kesitler.empty?
+        UI.messagebox('Kaldırılacak jüri sahnesi yok.')
+        return
+      end
+      return unless UI.messagebox("#{sayfalar.size} jüri sahnesi ve plan kesiti silinsin mi?\n\nKendi kurduğun sahnelere dokunulmaz. Ctrl+Z ile geri alabilirsin.", MB_YESNO) == IDYES
+      EbruAtolye.islem('Ebru: Jüri sahnelerini kaldır') do
+        sayfalar.each { |p| model.pages.erase(p) }
+        model.entities.erase_entities(kesitler) unless kesitler.empty?
+        model.rendering_options['DisplaySectionPlanes'] = true
+        model.rendering_options['DisplaySectionCuts'] = true
+        kesitleri_kapat(model)
+      end
+      kam = model.active_view.camera
+      kam.perspective = true unless kam.perspective?
+      Sketchup.status_text = 'Jüri sahneleri kaldırıldı.'
+    end
+
+    # ------------------------------------------------------------ o anki görünümü kaydet
+    def self.gorunumu_kaydet
+      model = Sketchup.active_model
+      view = model.active_view
+      c = UI.inputbox(['Görsel genişliği (piksel)', 'Arka plan'], ['3000', 'Normal'],
+                      ['1920|3000|4000|6000', 'Normal|Şeffaf'], 'Ebru Atölye · Bu görünümü kaydet')
+      return unless c
+      ad = File.basename(model.path.to_s, '.skp')
+      ad = 'gorunum' if ad.empty?
+      zaman = Time.now.strftime('%Y%m%d-%H%M')
+      yol = UI.savepanel('Görünümü kaydet', '', "#{ad}_#{zaman}.png")
+      return unless yol
+      yol += '.png' unless yol =~ /\.(png|jpe?g)\z/i
+      genislik = c[0].to_i
+      yukseklik = (genislik * view.vpheight / view.vpwidth.to_f).round
+      ok = view.write_image(filename: yol, width: genislik, height: yukseklik, antialias: true,
+                            transparent: c[1] == 'Şeffaf' && yol =~ /\.png\z/i ? true : false)
+      if ok
+        Sketchup.status_text = "Kaydedildi: #{yol}"
+        UI.messagebox("Görünüm kaydedildi:\n#{yol}")
+      else
+        UI.messagebox('Görsel kaydedilemedi. Başka bir klasör dene (ör. Masaüstü).')
+      end
     end
 
     def self.kamera(tur, hedef, uzak, eski)

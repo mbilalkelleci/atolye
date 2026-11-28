@@ -274,9 +274,21 @@
         ['Plan', 'Model, verdiğin yükseklikten yatay kesilir ve üstten görülür.'],
         ['Tekrar çalıştırmak', 'Model değişince ya da kesit yüksekliğini değiştirmek istersen komutu tekrar çalıştır: eski jüri sahnelerinin yerine yenileri kurulur. Kendi sahnelerine dokunmaz.']
       ])}
+      <h4>Modellemeye geri dönmek</h4>
+      ${dl([
+        ['Normal görünüme dön', 'Araç çubuğundaki küp simgesi: plan kesitini kapatır ve perspektife döner. Ya da üstteki <b>Jüri - Perspektif</b> sekmesine tıkla. Sahneler hiçbir şeyi kilitlemez.'],
+        ['Jüri sahnelerini kaldır', '<code>Extensions › Ebru Atölye › Jüri sahnelerini kaldır</code>: eklentinin kurduğu sahneleri ve plan kesitini siler; kendi sahnelerine dokunmaz.']
+      ])}
       ${tip('Gölge, stil, kenar çizgisi gibi ayarları sahneleri kurmadan önce yap; sahneler o anki görünümü kaydeder.')}` },
 
-    { id: 'su-gorsel', group: 'SketchUp Eklentisi', title: 'Sahneleri görsel olarak kaydet', html: `
+    { id: 'su-gorsel', group: 'SketchUp Eklentisi', title: 'Görsel kaydet (tek görünüm ya da tüm sahneler)', html: `
+      <h4>Ekranda gördüğünü kaydet</h4>
+      ${steps([
+        'Modeli kaydetmek istediğin açıya getir (perspektif, aksonometri… ne istersen).',
+        'Araç çubuğunda <b>Bu görünümü kaydet</b> (fotoğraf makinesi simgesi).',
+        'Genişliği ve arka planı seç, dosyanın kaydedileceği yeri seç. Bitti.'
+      ])}
+      <h4>Tüm sahneleri sırayla kaydet</h4>
       ${steps([
         'Araç çubuğunda <b>Sahneleri görsel olarak kaydet</b>.',
         '<b>Genişliği</b> seç: ekran için 1920, A3 pafta için 3000–4000, büyük baskı için 6000 piksel.',
@@ -297,7 +309,8 @@
       ${tip('Pencere açılamazsa (internet yoksa) eklenti parçaları <b>OBJ dosyası</b> olarak kaydetmeyi önerir. O dosyayı uygulamadaki Lazer aracına sürüklemen yeterli. Aynı şeyi her zaman <code>Extensions › Ebru Atölye › Lazer için OBJ dosyası kaydet</code> ile de yapabilirsin.')}` },
 
     { id: 'su-sorunlar', group: 'SketchUp Eklentisi', title: 'Sık karşılaşılan sorunlar', html: faq([
-      ['Araç çubuğu görünmüyor', '<code>View › Toolbars</code> menüsünden <b>Ebru Atölye</b>\'yi işaretle. Orada da yoksa <code>Window › Extension Manager</code>\'da eklentinin açık olduğunu kontrol et.'],
+      ['Sahnelere baktıktan sonra model kesik kaldı (duvarlar kısa)', 'Araç çubuğunda <b>Normal görünüme dön</b>\'e bas ya da <b>Jüri - Perspektif</b> sekmesine tıkla. Eklentinin eski bir sürümünde kurulmuş sahnelerse: <b>Jüri sahnelerini kaldır</b>, sonra <b>Jüri sahnelerini kur</b> ile yeniden kur.'],
+      ['Araç çubuğu görünmüyor', '<code>Extensions › Ebru Atölye › Araç çubuğunu göster</code> ya da <code>View › Toolbars</code> menüsünden <b>Ebru Atölye</b>\'yi işaretle. Orada da yoksa <code>Window › Extension Manager</code>\'da eklentinin açık olduğunu kontrol et.'],
       ['"Tanımlanmamış eklenti" uyarısı çıkıyor', '<code>Window › Extension Manager</code> → sağ üstteki ⚙ → <b>Loading Policy</b>: <b>Approve Unidentified Extensions</b> seç ve Ebru Atölye\'ye izin ver.'],
       ['"Duvar oluşturulamadı"', 'Seçimde çizgi olduğundan ve çizgilerin <b>zeminde, yatay</b> olduğundan emin ol. Eğik ya da dikey çizgilerden duvar örülemez.'],
       ['Duvar beklediğim tarafa kalınlaştı', ' ' + kbd('Ctrl') + '+' + kbd('Z') + ' ile geri al ve "çizgi nerede?" sorusunda diğer seçeneği dene.'],
