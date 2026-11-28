@@ -2,8 +2,12 @@
 
 Jüri dönemi için küçük araçlardan oluşan bir uygulama. İnternet gerekmez, kurulum yok. Dosyalar bilgisayardan dışarı çıkmaz.
 
-**Açmak için:** `index.html` dosyasına çift tıkla (Chrome veya Edge'de açılır).
-Klasörü olduğu gibi kopyalayıp USB'yle ya da Drive'la başka bir bilgisayara da taşıyabilirsin.
+**Adres:** https://mbilalkelleci.github.io/atolye/
+Chrome veya Edge'de açınca sağ üstteki **"Uygulamayı yükle"** düğmesine bas. Uygulama masaüstüne kendi simgesiyle kurulur. Yeni sürümler her açılışta kendiliğinden gelir; internet yokken de son sürüm açılır.
+
+## Güncelleme yayınlamak (Bilal için)
+
+Değişiklikten sonra klasördeki **`yayinla.cmd`** dosyasına çift tıkla. Site 1–2 dakika içinde güncellenir. Ebru uygulamayı açtığında yeni sürüm gelir; uygulama zaten açıksa üstte "Yeni sürüm hazır" yazısı çıkar.
 
 ## Araç 1 · Lazer Kesim Hazırlayıcı
 
