@@ -1,1 +1,1 @@
-İlk sürüm: model temizliği, çizgilerden duvar örme, pencere/kapı boşluğu, jüri sahneleri, sahneleri görsel kaydetme, lazer kesim için dışa aktarma.
+Lazer düğmesi artık Lazer Kesim Hazırlayıcı'yı SketchUp'ın içinde açıyor: seçili parçalar kendiliğinden yükleniyor, parçalara ayrılıyor, plakaya diziliyor ve DXF/SVG dosyaları doğrudan SketchUp'tan kaydediliyor.

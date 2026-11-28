@@ -71,12 +71,14 @@ module EbruAtolye
     k[:kapi]    = komut('Kapı boşluğu aç', 'Duvara tıkla: verilen ölçüde kapı boşluğu açar', 'kapi') { Duvar.bosluk_araci(:kapi) }
     k[:sahne]   = komut('Jüri sahnelerini kur', 'Perspektif, aksonometri, plan ve dört görünüş sahnesini tek seferde kurar', 'sahne') { Sahneler.kur }
     k[:gorsel]  = komut('Sahneleri görsel olarak kaydet', 'Tüm sahneleri yüksek çözünürlüklü PNG olarak kaydeder', 'gorsel') { Sahneler.disa_aktar }
-    k[:lazer]   = komut('Lazer kesim için dışa aktar', 'Seçili grupları Lazer Kesim Hazırlayıcı için OBJ olarak kaydeder', 'lazer') { Lazer.disa_aktar }
+    k[:lazer]   = komut('Lazer kesim dosyası hazırla', 'Seçili grupları Lazer Kesim Hazırlayıcı\'ya gönderir: parçalara ayırır, plakaya dizer, DXF/SVG verir', 'lazer') { Lazer.ac }
 
     menu = UI.menu('Plugins').add_submenu('Ebru Atölye')
-    [:temizle, nil, :duvar, :pencere, :kapi, nil, :sahne, :gorsel, nil, :lazer, nil].each do |key|
+    [:temizle, nil, :duvar, :pencere, :kapi, nil, :sahne, :gorsel, nil, :lazer].each do |key|
       key ? menu.add_item(k[key]) : menu.add_separator
     end
+    menu.add_item(komut('Lazer için OBJ dosyası kaydet', 'Seçili grupları mm cinsinden OBJ dosyasına yazar', 'lazer') { Lazer.disa_aktar })
+    menu.add_separator
     menu.add_item('Atölye web uygulamasını aç') { UI.openURL(SITE) }
     menu.add_item('Güncellemeleri denetle') { Guncelleme.kontrol(false) }
     menu.add_item('Hakkında') do

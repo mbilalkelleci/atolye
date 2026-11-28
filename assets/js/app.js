@@ -10,6 +10,8 @@
   ];
 
   const app = document.getElementById('app');
+  // SketchUp eklentisinin penceresinde açıldıysa sadeleştir
+  if (window.sketchup) document.body.classList.add('in-sketchup');
   let unmount = null;
 
   function home() {

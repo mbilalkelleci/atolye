@@ -198,6 +198,8 @@ td:nth-child(3) { font-family: var(--mono); }
 .toast.bad { background: var(--cut); color: #fff; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+.in-sketchup .offline, .in-sketchup #installBtn { display: none !important; }
+
 /* SketchUp eklentisi sayfası */
 .su { max-width: 1040px; margin: 0 auto; padding: 24px 24px 64px; display: flex; flex-direction: column; gap: 14px; }
 .su-hero { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 28px; }

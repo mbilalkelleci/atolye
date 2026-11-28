@@ -50,16 +50,16 @@
         <section class="card">
           <h3><span class="num">1</span>Dosya</h3>
           <label class="drop" id="lzDrop">
-            <input type="file" id="lzFile" accept=".dxf,.obj,.stl" multiple hidden>
+            <input type="file" id="lzFile" accept=".dxf,.obj,.stl,.dae" multiple hidden>
             <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span><b>Rhino dosyanı sürükle</b><br><small>3B model: OBJ / STL · 2B çizim: DXF</small></span>
+            <span><b>Rhino / SketchUp dosyanı sürükle</b><br><small>3B: OBJ · STL · DAE (SketchUp) · 2B: DXF</small></span>
           </label>
           <div id="lzFiles" class="files"></div>
           <div class="row gap-s wrap">
             <button class="btn ghost sm" data-sample="3d">Örnek 3B ev modeli</button>
             <button class="btn ghost sm" data-sample="2d">Örnek 2B cephe</button>
           </div>
-          <button class="link" id="lzHelp">Rhino'dan nasıl dışa aktarırım?</button>
+          <button class="link" id="lzHelp">Rhino / SketchUp'tan nasıl aktarırım?</button>
         </section>
 
         <section class="card">
@@ -339,7 +339,7 @@
             <path d="M22 76h70v42H22z" fill="none" stroke="var(--cut)" stroke-width="1.4"/><text x="57" y="101" font-size="9" text-anchor="middle" fill="var(--eng)" font-family="monospace">A1</text>
           </svg>
           <h2>Modelini parçalara ayırıp plakalara dizelim</h2>
-          <p>Rhino'daki 3B modelini (OBJ/STL) ya da düz çizilmiş parçalarını (DXF) bırak. Parçalar otomatik çıkarılır, delikler korunur, numaralanır ve seçtiğin plakaya en az fireyle yerleştirilir.</p>
+          <p>${window.sketchup ? "SketchUp'ta kesilecek parçaları seçip Ebru Atölye araç çubuğundaki <b>Lazer</b> düğmesine bas; parçalar buraya kendiliğinden gelir." : "Rhino ya da SketchUp'taki 3B modelini (OBJ / STL / DAE) veya düz çizilmiş parçalarını (DXF) bırak."} Parçalar otomatik çıkarılır, delikler korunur, numaralanır ve seçtiğin plakaya en az fireyle yerleştirilir.</p>
           <div class="row gap-s center"><button class="btn" data-sample="3d">Örnek modelle dene</button><button class="btn ghost" id="lzPick">Dosya seç</button></div>
         </div>`;
         stage.querySelector('#lzPick').onclick = () => $('lzFile').click();
@@ -499,12 +499,20 @@
       setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 4200);
     }
 
+    /* SketchUp eklentisi penceresinden gelen parçaları al (aynı ad varsa yenisiyle değiştir) */
+    EA.lazerApi = {
+      addText(name, text) {
+        S.files = S.files.filter(f => f.name !== name);
+        return addFiles([new File([text], name, { type: 'text/plain' })]);
+      }
+    };
     syncInputs();
     renderStage();
-    return () => { clearTimeout(timer); };
+    if (window.sketchup && typeof window.sketchup.ebruHazir === 'function') window.sketchup.ebruHazir();
+    return () => { clearTimeout(timer); delete EA.lazerApi; };
   }
 
-  const HELP = `<h3>Rhino'dan dosyayı nasıl alırım?</h3>
+  const HELP = `<h3>Rhino / SketchUp'tan dosyayı nasıl alırım?</h3>
   <div class="help">
     <div class="help-col">
       <h4>A · 3B modelden <span class="tag">önerilen</span></h4>
@@ -523,6 +531,15 @@
         <li>Seç → <code>Seçileni Dışa Aktar</code> → <b>DXF</b> → şema olarak "Default" ya da "R12 Lines &amp; Arcs".</li>
         <li>Katman paneli: kapalı çizgiler <b>kesilir</b>, açık çizgiler <b>kazınır</b>. Bir katmanı tamamen kazıma yapmak için "Kazı" seç. Adında <i>kazıma</i> geçen katmanlar otomatik kazınır.</li>
       </ol>
+    </div>
+  </div>
+  <h4>SketchUp'tan</h4>
+  <div class="help">
+    <div class="help-col">
+      <p><b>Eklentiyle (en hızlısı):</b> Ebru Atölye eklentisi kuruluysa kesilecek grupları seç, araç çubuğundaki <b>Lazer</b> düğmesine bas. Bu araç SketchUp'ın içinde, parçalar yüklenmiş olarak açılır. İndirdiğin dosyaları nereye kaydedeceğini SketchUp sorar.</p>
+    </div>
+    <div class="help-col">
+      <p><b>Eklentisiz:</b> Parçaları seç → <code>File › Export › 3D Model</code> → dosya türü <b>COLLADA (.dae)</b>. Options'ta "Export only selection set" işaretle → kaydet ve dosyayı buraya bırak. Birim kendiliğinden tanınır. Her grup ya da bileşen ayrı bir parça olur.</p>
     </div>
   </div>
   <h4>İpuçları</h4>

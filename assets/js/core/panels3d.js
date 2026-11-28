@@ -53,7 +53,8 @@
     clusters.sort((x, y) => y.area - x.area);
     const C = clusters[0];
     let opp = null;
-    for (const c2 of clusters) if (c2 !== C && V.dot(c2.n, C.n) < -0.99995) { opp = c2; break; }
+    // karşı yüz: ters normalli ve gerçekten mesafeli düzlem (SketchUp'ın "çift taraflı yüz" kopyalarını atla)
+    for (const c2 of clusters) if (c2 !== C && V.dot(c2.n, C.n) < -0.99995 && Math.abs(C.d + c2.d) > opts.planeTol) { opp = c2; break; }
     const thickness = opp ? Math.abs(C.d + opp.d) : null;
 
     // 2) kümenin sınır kenarları

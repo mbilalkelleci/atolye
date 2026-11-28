@@ -107,6 +107,13 @@
 
   function download(name, blobOrText, type) {
     const blob = blobOrText instanceof Blob ? blobOrText : new Blob([blobOrText], { type: type || 'text/plain' });
+    // SketchUp eklentisi penceresinde: dosyayı SketchUp kaydetsin (gömülü tarayıcı indirme yapamıyor)
+    if (window.sketchup && typeof window.sketchup.ebruKaydet === 'function') {
+      const r = new FileReader();
+      r.onload = () => window.sketchup.ebruKaydet(name, String(r.result).split(',')[1] || '');
+      r.readAsDataURL(blob);
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = name;

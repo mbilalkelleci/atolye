@@ -398,14 +398,136 @@
     return res;
   }
 
+  /* --- COLLADA (.dae) — SketchUp'ın her sürümü (ücretsiz olanlar dahil) bu biçimde dışa aktarır --- */
+  function parseDAE(text) {
+    const res = { paths: [], meshes: [], unitMm: null, skipped: {}, layers: [] };
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('DAE dosyası bozuk görünüyor');
+    const kids = (el, tag) => Array.from(el.children).filter(c => c.localName === tag);
+    const all = (el, tag) => Array.from(el.getElementsByTagName(tag));
+    const nums = el => el.textContent.trim().split(/\s+/).filter(Boolean).map(Number);
+    const ref = url => (url || '').replace(/^#/, '');
+    const byId = {};
+    for (const el of all(doc, '*')) { const id = el.getAttribute('id'); if (id) byId[id] = el; }
+
+    const unit = all(doc, 'unit')[0];
+    if (unit && unit.getAttribute('meter')) res.unitMm = parseFloat(unit.getAttribute('meter')) * 1000;
+    const upEl = all(doc, 'up_axis')[0];
+    const yUp = upEl && /Y_UP/i.test(upEl.textContent);
+
+    // geometri id -> yerel üçgenler
+    const geoCache = {};
+    function geometry(id) {
+      if (geoCache[id]) return geoCache[id];
+      const g = byId[id];
+      const tris = [];
+      const mesh = g && kids(g, 'mesh')[0];
+      if (mesh) {
+        const posOf = srcId => {
+          let el = byId[srcId];
+          if (el && el.localName === 'vertices') {
+            const inp = kids(el, 'input').find(i => i.getAttribute('semantic') === 'POSITION');
+            el = inp && byId[ref(inp.getAttribute('source'))];
+          }
+          if (!el) return null;
+          const fa = all(el, 'float_array')[0];
+          const acc = all(el, 'accessor')[0];
+          return { data: fa ? nums(fa) : [], stride: acc ? parseInt(acc.getAttribute('stride') || '3', 10) : 3 };
+        };
+        for (const prim of Array.from(mesh.children)) {
+          const tag = prim.localName;
+          if (!['triangles', 'polylist', 'polygons', 'trifans', 'tristrips'].includes(tag)) continue;
+          const inputs = kids(prim, 'input');
+          const vIn = inputs.find(i => i.getAttribute('semantic') === 'VERTEX');
+          if (!vIn) continue;
+          const off = parseInt(vIn.getAttribute('offset') || '0', 10);
+          const step = inputs.reduce((m, i) => Math.max(m, parseInt(i.getAttribute('offset') || '0', 10)), 0) + 1;
+          const pos = posOf(ref(vIn.getAttribute('source')));
+          if (!pos) continue;
+          const P = k => [pos.data[k * pos.stride], pos.data[k * pos.stride + 1], pos.data[k * pos.stride + 2]];
+          const polys = [];
+          const pEls = kids(prim, 'p');
+          if (tag === 'triangles') {
+            const p = pEls.length ? nums(pEls[0]) : [];
+            for (let i = 0; i + 3 * step <= p.length; i += 3 * step) polys.push([p[i + off], p[i + step + off], p[i + 2 * step + off]]);
+          } else if (tag === 'polylist') {
+            const vc = kids(prim, 'vcount')[0] ? nums(kids(prim, 'vcount')[0]) : [];
+            const p = pEls.length ? nums(pEls[0]) : [];
+            let i = 0;
+            for (const n of vc) { const poly = []; for (let k = 0; k < n; k++) poly.push(p[(i + k) * step + off]); polys.push(poly); i += n; }
+          } else {
+            for (const pe of pEls) { const p = nums(pe); const poly = []; for (let i = 0; i < p.length; i += step) poly.push(p[i + off]); polys.push(poly); }
+          }
+          for (const poly of polys) for (let k = 1; k + 1 < poly.length; k++) tris.push([P(poly[0]), P(poly[k]), P(poly[k + 1])]);
+        }
+      }
+      return (geoCache[id] = tris);
+    }
+
+    const mul = (A, B) => { const C = new Array(16).fill(0); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) for (let k = 0; k < 4; k++) C[r * 4 + c] += A[r * 4 + k] * B[k * 4 + c]; return C; };
+    const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    function localMatrix(node) {
+      let M = I;
+      for (const el of Array.from(node.children)) {
+        const v = ['matrix', 'translate', 'rotate', 'scale'].includes(el.localName) ? nums(el) : null;
+        if (!v) continue;
+        let T = I;
+        if (el.localName === 'matrix' && v.length === 16) T = v;
+        else if (el.localName === 'translate') T = [1, 0, 0, v[0], 0, 1, 0, v[1], 0, 0, 1, v[2], 0, 0, 0, 1];
+        else if (el.localName === 'scale') T = [v[0], 0, 0, 0, 0, v[1], 0, 0, 0, 0, v[2], 0, 0, 0, 0, 1];
+        else if (el.localName === 'rotate') {
+          const [x, y, z] = V.norm([v[0], v[1], v[2]]); const a = v[3] * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), t = 1 - c;
+          T = [t * x * x + c, t * x * y - s * z, t * x * z + s * y, 0, t * x * y + s * z, t * y * y + c, t * y * z - s * x, 0, t * x * z - s * y, t * y * z + s * x, t * z * z + c, 0, 0, 0, 0, 1];
+        }
+        M = mul(M, T);
+      }
+      return M;
+    }
+    const tf = (M, p) => {
+      let x = M[0] * p[0] + M[1] * p[1] + M[2] * p[2] + M[3];
+      let y = M[4] * p[0] + M[5] * p[1] + M[6] * p[2] + M[7];
+      let z = M[8] * p[0] + M[9] * p[1] + M[10] * p[2] + M[11];
+      if (yUp) { const t = y; y = -z; z = t; }
+      return [x, y, z];
+    };
+
+    const layerSet = new Set();
+    let depth = 0;
+    function walk(node, parentM, forcedName, layer) {
+      if (++depth > 64) { depth--; return; }
+      const M = mul(parentM, localMatrix(node));
+      const name = forcedName || node.getAttribute('name') || node.getAttribute('id') || 'nesne';
+      const lay = node.getAttribute('layer') || layer || 'model';
+      const geos = kids(node, 'instance_geometry');
+      if (geos.length) {
+        const m = { name: /^sketchup$/i.test(name) ? 'Serbest yüzeyler' : name.replace(/_/g, ' '), layer: lay, tris: [] };
+        for (const ig of geos) for (const t of geometry(ref(ig.getAttribute('url')))) m.tris.push(t.map(p => tf(M, p)));
+        if (m.tris.length) { res.meshes.push(m); layerSet.add(lay); }
+      }
+      for (const inst of kids(node, 'instance_node')) {
+        const lib = byId[ref(inst.getAttribute('url'))];
+        if (lib) walk(lib, M, node.getAttribute('name') && geos.length === 0 ? name : null, lay);
+      }
+      for (const ch of kids(node, 'node')) walk(ch, M, null, lay);
+      depth--;
+    }
+    const sceneRef = all(doc, 'instance_visual_scene')[0];
+    const scene = (sceneRef && byId[ref(sceneRef.getAttribute('url'))]) || all(doc, 'visual_scene')[0];
+    if (scene) for (const n of kids(scene, 'node')) walk(n, I, null, null);
+    res.layers = Array.from(layerSet);
+    return res;
+  }
+
   EA.parsers = {
     parseFile: async function (file) {
       const ext = (file.name.split('.').pop() || '').toLowerCase();
       if (ext === 'dxf') return Object.assign(parseDXF(await file.text()), { format: 'DXF' });
       if (ext === 'obj') return Object.assign(parseOBJ(await file.text()), { format: 'OBJ' });
       if (ext === 'stl') return Object.assign(parseSTL(await file.arrayBuffer()), { format: 'STL' });
-      throw new Error('Desteklenmeyen dosya türü: .' + ext + ' (DXF, OBJ veya STL kullan)');
+      if (ext === 'dae') return Object.assign(parseDAE(await file.text()), { format: 'DAE' });
+      if (ext === 'skp') throw new Error("SketchUp dosyası (.skp) doğrudan okunamıyor. SketchUp'ta File › Export › 3D Model › COLLADA (.dae) ile kaydet ya da Ebru Atölye eklentisindeki Lazer düğmesini kullan.");
+      throw new Error('Desteklenmeyen dosya türü: .' + ext + ' (DXF, OBJ, STL veya DAE kullan)');
     },
-    parseDXF, parseOBJ, parseSTL
+    parseDXF, parseOBJ, parseSTL, parseDAE
   };
 })();

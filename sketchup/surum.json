@@ -1,1 +1,1 @@
-{"version":"1.0.0","notlar":"İlk sürüm: model temizliği, çizgilerden duvar örme, pencere/kapı boşluğu, jüri sahneleri, sahneleri görsel kaydetme, lazer kesim için dışa aktarma."}
+{"version":"1.1.0","notlar":"Lazer düğmesi artık Lazer Kesim Hazırlayıcı\u0027yı SketchUp\u0027ın içinde açıyor: seçili parçalar kendiliğinden yükleniyor, parçalara ayrılıyor, plakaya diziliyor ve DXF/SVG dosyaları doğrudan SketchUp\u0027tan kaydediliyor."}

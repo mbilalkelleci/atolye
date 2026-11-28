@@ -1,31 +1,101 @@
 # encoding: UTF-8
-# Seçili grupları / bileşenleri Lazer Kesim Hazırlayıcı'nın okuduğu OBJ dosyasına (mm) yazar
+# Lazer kesim: seçili parçaları Lazer Kesim Hazırlayıcı'ya gönderir.
+# SketchUp 2017+: araç SketchUp içinde bir pencerede açılır, parçalar kendiliğinden yüklenir.
+# Eski sürümler / yedek yol: OBJ dosyası (mm) olarak kaydeder.
 module EbruAtolye
   module Lazer
-    def self.disa_aktar
-      model = Sketchup.active_model
-      secim = model.selection.to_a
-      kaynak = secim.empty? ? model.active_entities.to_a : secim
-      tr0 = model.edit_transform || Geom::Transformation.new
-      nesneler = []
-      topla(kaynak, tr0, nesneler, nil)
-      nesneler.reject! { |n| n[:ucgen].empty? }
-      if nesneler.empty?
-        UI.messagebox('Dışa aktarılacak yüzey bulunamadı. Lazerde kesilecek parçaları (grup ya da bileşen) seç.')
+    # ------------------------------------------------------------ SketchUp içinde aç
+    def self.ac
+      nesneler = parcalar(true)
+      return unless nesneler
+      unless defined?(UI::HtmlDialog)
+        dosyaya_kaydet(nesneler)
         return
       end
+      @bekleyen = ["#{model_adi}_sketchup.obj", obj_metni(nesneler)]
+      if @pencere && @pencere.visible?
+        gonder
+        @pencere.bring_to_front
+        return
+      end
+      @pencere = UI::HtmlDialog.new(
+        dialog_title: 'Ebru Atölye · Lazer Kesim Hazırlayıcı',
+        preferences_key: 'EbruAtolyeLazer',
+        width: 1360, height: 880, min_width: 900, min_height: 600,
+        style: UI::HtmlDialog::STYLE_DIALOG, scrollable: true, resizable: true
+      )
+      @pencere.add_action_callback('ebruHazir') { |_ctx| gonder }
+      @pencere.add_action_callback('ebruKaydet') { |_ctx, ad, b64| kaydet(ad.to_s, b64.to_s) }
+      @pencere.set_url(EbruAtolye::SITE + '#/lazer')
+      @pencere.show
+      Sketchup.status_text = "#{nesneler.size} parça Lazer Kesim Hazırlayıcı'ya gönderiliyor…"
+    end
 
-      ad = File.basename(model.path.to_s, '.skp')
-      ad = 'model' if ad.empty?
-      yol = UI.savepanel('Lazer için OBJ kaydet', '', "#{ad}_lazer.obj")
+    # Sayfa hazır olunca (ve her yeniden açılışta) bekleyen parçaları gönder
+    def self.gonder
+      return unless @pencere && @bekleyen
+      @pencere.execute_script("EA.lazerApi && EA.lazerApi.addText.apply(null, #{@bekleyen.to_json});")
+    end
+
+    # Pencereden gelen dosyayı (base64) kullanıcının seçtiği yere kaydet
+    def self.kaydet(ad, b64)
+      EbruAtolye.sonra do
+        begin
+          yol_model = Sketchup.active_model.path.to_s
+          klasor = yol_model.empty? ? '' : File.dirname(yol_model)
+          yol = UI.savepanel('Lazer dosyasını kaydet', klasor, ad)
+          if yol
+            uzanti = File.extname(ad)
+            yol += uzanti if File.extname(yol).empty? && !uzanti.empty?
+            File.open(yol, 'wb') { |f| f.write(b64.unpack('m').first) }
+            Sketchup.status_text = "Kaydedildi: #{yol}"
+            UI.messagebox("Kaydedildi:\n#{yol}")
+          end
+        rescue Exception => e
+          EbruAtolye.hata(e)
+        end
+      end
+    end
+
+    # ------------------------------------------------------------ OBJ dosyası olarak kaydet (yedek yol)
+    def self.disa_aktar
+      nesneler = parcalar(true)
+      dosyaya_kaydet(nesneler) if nesneler
+    end
+
+    def self.dosyaya_kaydet(nesneler)
+      yol = UI.savepanel('Lazer için OBJ kaydet', '', "#{model_adi}_lazer.obj")
       return unless yol
       yol += '.obj' unless yol =~ /\.obj\z/i
-
-      yaz(yol, nesneler)
+      File.open(yol, 'w:UTF-8') { |f| f.write(obj_metni(nesneler)) }
       mesaj = "#{nesneler.size} parça kaydedildi:\n#{yol}\n\n" \
-              "Şimdi Lazer Kesim Hazırlayıcı açılsın mı? Açılınca bu dosyayı pencereye sürüklemen yeterli " \
-              '(birim otomatik mm olarak tanınır).'
+              "Lazer Kesim Hazırlayıcı tarayıcıda açılsın mı? Dosyayı pencereye sürüklemen yeterli (birim otomatik mm)."
       UI.openURL(EbruAtolye::SITE + '#/lazer') if UI.messagebox(mesaj, MB_YESNO) == IDYES
+    end
+
+    # ------------------------------------------------------------ ortak
+    def self.model_adi
+      ad = File.basename(Sketchup.active_model.path.to_s, '.skp')
+      ad.empty? ? 'model' : ad
+    end
+
+    def self.parcalar(sor)
+      model = Sketchup.active_model
+      secim = model.selection.to_a
+      if secim.empty?
+        return nil if sor && UI.messagebox("Hiçbir şey seçili değil.\n\nModeldeki görünür tüm parçalar gönderilsin mi?\n" \
+                                           '(Yalnızca bazılarını istiyorsan "Hayır" de, onları seçip tekrar bas.)', MB_YESNO) != IDYES
+        secim = model.active_entities.to_a
+      end
+      tr0 = model.edit_transform || Geom::Transformation.new
+      nesneler = []
+      topla(secim, tr0, nesneler, nil)
+      nesneler.reject! { |n| n[:ucgen].empty? }
+      if nesneler.empty?
+        UI.messagebox('Gönderilecek yüzey bulunamadı. Lazerde kesilecek parçaları (grup ya da bileşen) seç.')
+        return nil
+      end
+      nesneler
     end
 
     def self.gorunur?(e)
@@ -63,21 +133,19 @@ module EbruAtolye
       end
     end
 
-    def self.yaz(yol, nesneler)
+    def self.obj_metni(nesneler)
+      satir = ['# Ebru Atolye SketchUp eklentisi', '# birim: mm']
       sayac = 0
-      File.open(yol, 'w:UTF-8') do |f|
-        f.puts '# Ebru Atolye SketchUp eklentisi'
-        f.puts '# birim: mm'
-        nesneler.each do |n|
-          f.puts "g #{n[:etiket]}"
-          f.puts "o #{n[:ad]}"
-          n[:ucgen].each do |tri|
-            tri.each { |p| f.puts format('v %.4f %.4f %.4f', p.x.to_mm, p.y.to_mm, p.z.to_mm) }
-            f.puts "f #{sayac + 1} #{sayac + 2} #{sayac + 3}"
-            sayac += 3
-          end
+      nesneler.each do |n|
+        satir << "g #{n[:etiket]}"
+        satir << "o #{n[:ad]}"
+        n[:ucgen].each do |tri|
+          tri.each { |p| satir << format('v %.4f %.4f %.4f', p.x.to_mm, p.y.to_mm, p.z.to_mm) }
+          satir << "f #{sayac + 1} #{sayac + 2} #{sayac + 3}"
+          sayac += 3
         end
       end
+      satir.join("\n") + "\n"
     end
   end
 end

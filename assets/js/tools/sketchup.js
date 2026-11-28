@@ -7,7 +7,7 @@
     ['kapi', 'Kapı boşluğu aç', 'Pencere gibi ama yerden başlar; alttaki duvar parçasını da temizler.', 'Varsayılan 90 × 210 cm'],
     ['sahne', 'Jüri sahnelerini kur', 'Perspektif, aksonometri, kesitli plan ve dört görünüşü tek seferde sahne olarak kurar. Plan kesit yüksekliği ayarlanabilir; tekrar çalıştırınca eskilerin yerine geçer.', 'Sahne sekmeleri üstte'],
     ['gorsel', 'Sahneleri görsel olarak kaydet', 'Tüm sahneleri (ya da yalnızca jüri sahnelerini) 1920–6000 piksel genişlikte, istersen şeffaf arka planla PNG olarak sırayla kaydeder.', 'Pafta için hazır görseller'],
-    ['lazer', 'Lazer kesim için dışa aktar', 'Seçili grupları milimetre cinsinden OBJ dosyasına yazar ve Lazer Kesim Hazırlayıcı\'yı açar. Dosyayı sürükleyince parçalar otomatik çıkar.', 'Her grup = bir parça']
+    ['lazer', 'Lazer kesim dosyası hazırla', 'Kesilecek grupları seç ve bas: Lazer Kesim Hazırlayıcı SketchUp\'ın içinde açılır, parçalar kendiliğinden yüklenir, ayrılır, plakaya dizilir. DXF/SVG dosyalarını SketchUp kaydeder.', 'Her grup = bir parça']
   ];
 
   function mount(root) {
