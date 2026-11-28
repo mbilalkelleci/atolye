@@ -375,7 +375,7 @@
 
       if (R.warnings.length || tooBig.length) {
         h += `<div class="warns">`;
-        for (const t of tooBig) h += `<div class="warn bad">⚠ <b>${t.p.labelText}</b> (${fmt(t.p.w, 0)} × ${fmt(t.p.h, 0)} mm) plakaya sığmıyor — daha büyük plaka seç veya parçayı Rhino'da böl.</div>`;
+        for (const t of tooBig) h += `<div class="warn bad">⚠ <b>${t.p.labelText}</b> (${fmt(t.p.w, 0)} × ${fmt(t.p.h, 0)} mm) plakaya sığmıyor — ölçeği kontrol et, daha büyük plaka seç ya da parçayı modelde böl.</div>`;
         for (const w of R.warnings) h += `<div class="warn">${esc(w)}</div>`;
         h += `</div>`;
       }

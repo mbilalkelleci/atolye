@@ -69,7 +69,11 @@
   document.getElementById('updateBtn').addEventListener('click', () => location.reload());
 
   if (online) {
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+    // çevrimdışı kopya yalnızca gerçek sitede; yerel geliştirmede eski dosyaları sunup kafa karıştırmasın
+    if ('serviceWorker' in navigator) {
+      if (location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+      else navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+    }
     checkUpdate();
     // uygulama açık kalırsa: her 15 dakikada ve pencereye geri dönüldüğünde yeni sürümü kontrol et
     setInterval(checkUpdate, 15 * 60 * 1000);
@@ -101,10 +105,19 @@
   }
   let msgQueue = [];
   async function checkMessage() {
-    let m;
-    try { m = await (await fetch('mesaj.json', { cache: 'no-store' })).json(); } catch (e) { return; }
-    if (!m || document.querySelector('.love')) return;
-    const all = (Array.isArray(m.onceki) ? m.onceki : []).concat(m.id ? [{ id: m.id, metin: m.metin, alt: m.alt }] : []);
+    let all = null;
+    // mesajlar.json: { mesajlar: [{id, metin, alt, gorsel}, ...] } (eskiden yeniye). Yoksa eski mesaj.json'a bak.
+    try {
+      const r = await fetch('mesajlar.json', { cache: 'no-store' });
+      if (r.ok) { const d = await r.json(); if (Array.isArray(d.mesajlar)) all = d.mesajlar; }
+    } catch (e) { /* yok say */ }
+    if (!all) {
+      let m;
+      try { m = await (await fetch('mesaj.json', { cache: 'no-store' })).json(); } catch (e) { return; }
+      if (!m) return;
+      all = (Array.isArray(m.onceki) ? m.onceki : []).concat(m.id ? [{ id: m.id, metin: m.metin, alt: m.alt }] : []);
+    }
+    if (document.querySelector('.love')) return;
     const seen = seenSet();
     msgQueue = all.filter(x => x && x.id && x.metin && !seen.has(x.id));
     nextMessage();
@@ -129,6 +142,7 @@
         <div class="love-big" aria-hidden="true">❤</div>
         <p class="love-text">${esc(m.metin)}</p>
         ${m.alt ? `<p class="love-sub">${esc(m.alt)}</p>` : ''}
+        ${m.gorsel ? `<img class="love-img" src="${esc(m.gorsel)}" alt="">` : ''}
         <button class="love-btn" aria-label="Kapat">❤ Ben de</button>
       </div>`;
     let closed = false;

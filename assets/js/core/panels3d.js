@@ -133,7 +133,14 @@
     const v = V.cross(n, u);
     const loops2d = loops.map(lp => G.simplify(lp.map(i => [V.dot(pos[i], u), V.dot(pos[i], v)]), true, 1e-4)).filter(l => l.length >= 3);
 
-    return { loops: loops2d, thickness, planarRatio: C.area / total, openChains };
+    // eğri yüzeyler çok sayıda farklı yöne bakar; köşeli bloklar yalnızca birkaç yöne
+    const dirs = [];
+    for (const c of clusters) {
+      if (c.area < total * 0.005) continue;
+      if (!dirs.some(d => Math.abs(V.dot(d, c.n)) > 0.999)) dirs.push(c.n);
+    }
+    const blocky = dirs.length <= 8;
+    return { loops: loops2d, thickness, planarRatio: C.area / total, blocky, openChains };
   }
 
   /**
@@ -142,6 +149,7 @@
   function extract(sources, opts) {
     const parts = [], warnings = [];
     let nonPlanar = 0, openTotal = 0, thick = 0, skippedLayers = 0;
+    const multiNames = [];
     for (const src of sources) {
       for (const m of src.meshes) {
         const cfg = opts.layerCfg[m.layer] || {};
@@ -152,7 +160,7 @@
           const r = extractFromComponent(pos, comp, { planeTol: 0.01, upAxis: opts.upAxis });
           if (!r) continue;
           openTotal += r.openChains;
-          if (r.planarRatio < 0.2) nonPlanar++;
+          if (r.planarRatio < 0.2) { if (r.blocky) multiNames.push(m.name); else nonPlanar++; }
           const hier = EA.parts2d.buildHierarchy(r.loops.map(pts => ({ pts, layer: m.layer, src: m.name })));
           for (const p of hier) {
             p.thickness = r.thickness;
@@ -168,8 +176,12 @@
         }
       }
     }
+    if (multiNames.length) {
+      const ad = multiNames.slice(0, 3).map(n => '"' + n + '"').join(', ') + (multiNames.length > 3 ? ' …' : '');
+      warnings.push(`${ad}: birbirine bitişik birçok parçadan (ya da bloktan) oluşan tek bir nesne. Uygulama her nesneden yalnızca tek bir düz parça çıkarabildiği için sonuç yanlış olur. Lazerde ayrı kesilecek her duvarı / döşemeyi / katmanı Rhino'da ayrı nesne, SketchUp'ta ayrı grup yap.`);
+    }
     if (nonPlanar) warnings.push(nonPlanar + ' nesne büyük ölçüde eğri yüzeyli; yalnızca en büyük düz yüzü alındı.');
-    if (thick) warnings.push(thick + ' nesne ince bir plaka gibi görünmüyor (kalınlığı en/boyuna göre büyük). Kontrol etmek isteyebilirsin.');
+    if (thick) warnings.push(thick + ' nesne ince bir plaka değil, kalın bir blok gibi görünüyor. Uygulama her nesneden tek bir düz parça çıkarır: lazer için her duvarı, döşemeyi ya da kot katmanını ayrı bir grup / nesne yap. Tüm model tek gruptaysa bütün bina tek parça sayılır.');
     if (openTotal) warnings.push(openTotal + ' kapanmayan kenar zinciri atlandı (modelde açık kenar / bozuk ağ olabilir).');
     return { parts, warnings };
   }

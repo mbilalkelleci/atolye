@@ -102,6 +102,7 @@
       (a, b) => b.w - a.w || b.h - a.h
     ];
     const heurs = ['bssf', 'baf', 'blsf', 'bl'];
+    if (!items.length) return { sheets: [], tooBig }; // hiçbir parça sığmıyorsa boş plaka listesiyle çökme
     let best = null;
     for (const o of orders) for (const h of heurs) {
       const sorted = items.slice().sort(o);
