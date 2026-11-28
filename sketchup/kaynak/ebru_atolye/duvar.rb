@@ -18,7 +18,8 @@ module EbruAtolye
       secim.grep(Sketchup::Face).each { |f| kenarlar.concat(f.outer_loop.edges) }
       kenarlar.uniq!
       if kenarlar.empty?
-        UI.messagebox("Önce plandaki duvar çizgilerini seç (çizgiler ya da bir oda yüzeyi).\n\nİpucu: Tüm planı seçmek için çizgilerin üzerinden pencereyle sürükleyebilirsin.")
+        UI.messagebox("Önce plandaki duvar çizgilerini seç (çizgiler ya da bir oda yüzeyi).\n\nİpucu: Tüm planı seçmek için çizgilerin üzerinden pencereyle sürükleyebilirsin.\n\n" \
+                      'Adım adım anlatım: Extensions › Ebru Atölye › Nasıl kullanılır?')
         return
       end
       a = @ayar
@@ -67,7 +68,8 @@ module EbruAtolye
       end
       Sketchup.status_text = "#{adet} duvar oluşturuldu."
       if adet.zero?
-        UI.messagebox('Duvar oluşturulamadı. Çizgilerin yatay (zemin) düzlemde olduğundan emin ol.')
+        UI.messagebox("Duvar oluşturulamadı. Çizgilerin yatay (zemin) düzlemde olduğundan emin ol.\n\n" \
+                      'Adım adım anlatım: Extensions › Ebru Atölye › Nasıl kullanılır?')
       end
     end
 

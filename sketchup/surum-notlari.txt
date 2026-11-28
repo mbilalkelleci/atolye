@@ -1,1 +1,1 @@
-Lazer penceresi açılamazsa (internet yok ya da SketchUp'ın bağlantısı engelli) artık boş kalmıyor: eklenti parçaları dosya olarak kaydetmeyi öneriyor. Dosyayı tarayıcıdaki Lazer Kesim Hazırlayıcı'ya sürüklemek yeterli.
+Yeni: Extensions › Ebru Atölye › "Nasıl kullanılır?" menüsü her aracı adım adım ve çizimlerle anlatan kılavuzu açıyor. Uyarı mesajları da kılavuza yönlendiriyor.

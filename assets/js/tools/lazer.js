@@ -60,6 +60,7 @@
             <button class="btn ghost sm" data-sample="2d">Örnek 2B cephe</button>
           </div>
           <button class="link" id="lzHelp">Rhino / SketchUp'tan nasıl aktarırım?</button>
+          <a class="guide-link" href="#/kilavuz/lazer">Adım adım kılavuz →</a>
         </section>
 
         <section class="card">
@@ -77,24 +78,28 @@
           <div class="grid2">
             <label>En (mm)<input id="lzW" type="number" min="20" step="1"></label>
             <label>Boy (mm)<input id="lzH" type="number" min="20" step="1"></label>
-            <label>Kenar boşluğu<input id="lzMargin" type="number" min="0" step="0.5"></label>
-            <label>Parça arası<input id="lzSpacing" type="number" min="0" step="0.5"></label>
+            <label title="Plakanın kenarında boş bırakılan pay (mm)">Kenar boşluğu<input id="lzMargin" type="number" min="0" step="0.5"></label>
+            <label title="İki parça arasındaki boşluk (mm)">Parça arası<input id="lzSpacing" type="number" min="0" step="0.5"></label>
           </div>
+          <p class="hint"><b>Kenar boşluğu:</b> plaka kenarında boş kalan pay (≈5 mm). <b>Parça arası:</b> parçalar arasındaki boşluk; çok küçük olursa lazer parçaları birbirine yakabilir (2–3 mm önerilir).</p>
           <label class="lbl">Parçaları döndürme</label>
           <select id="lzRot">
             <option value="free">Serbest — en az plaka</option>
             <option value="90">Yalnızca 90°</option>
             <option value="fixed">Döndürme — yönü koru (doku / lif yönü)</option>
           </select>
+          <p class="hint">Ahşap damarı ya da baskılı doku yönü önemli değilse "Serbest" en az plakayı kullanır.</p>
         </section>
 
         <section class="card">
           <h3><span class="num">4</span>Etiket</h3>
           <label class="check"><input type="checkbox" id="lzLabel"> Parça numaralarını kazı (A1, A2…)</label>
           <label class="inline">Yazı yüksekliği <input id="lzLabelH" type="number" min="1" max="20" step="0.5" class="w-num"> mm</label>
+          <p class="hint">Numaralar maketi birleştirirken hangi parçanın nereye gittiğini gösterir: harf malzemeyi, sayı parçayı belirtir. Kapatırsan numaralar yalnızca parça listesinde kalır.</p>
           <details class="adv">
             <summary>Gelişmiş ayarlar</summary>
             <label class="inline">Birleştirme toleransı <input id="lzTol" type="number" min="0.001" step="0.01" class="w-num"> mm</label>
+            <p class="hint">"Açık çizgi" uyarısı alırsan biraz artır (ör. 0,2). Her ayarın açıklaması <a href="#/kilavuz/lazer-ayarlar">kılavuzda</a>.</p>
             <label class="lbl">3B modelde gruplama</label>
             <select id="lzGroupBy"><option value="thickness">Kalınlığa göre (malzeme)</option><option value="layer">Rhino katmanına göre</option></select>
             <label class="lbl">Modelin yukarı ekseni</label>

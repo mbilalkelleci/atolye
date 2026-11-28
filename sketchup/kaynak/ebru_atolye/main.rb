@@ -30,7 +30,8 @@ module EbruAtolye
   def self.hata(e)
     puts "[Ebru Atölye] #{e.class}: #{e.message}"
     puts e.backtrace.first(8).join("\n") if e.backtrace
-    UI.messagebox("Bir sorun oldu, işlem geri alındı.\n\n#{e.message}")
+    UI.messagebox("Bir sorun oldu, işlem geri alındı; modelin bozulmadı.\n\n#{e.message}\n\n" \
+                  'Çözüm önerileri: Extensions › Ebru Atölye › Nasıl kullanılır? › Sık karşılaşılan sorunlar')
   end
 
   # Ondalık virgülü de kabul eden sayı okuma
@@ -79,6 +80,7 @@ module EbruAtolye
     end
     menu.add_item(komut('Lazer için OBJ dosyası kaydet', 'Seçili grupları mm cinsinden OBJ dosyasına yazar', 'lazer') { Lazer.disa_aktar })
     menu.add_separator
+    menu.add_item('Nasıl kullanılır? (kılavuz)') { UI.openURL(SITE + '#/kilavuz/sketchup') }
     menu.add_item('Atölye web uygulamasını aç') { UI.openURL(SITE) }
     menu.add_item('Güncellemeleri denetle') { Guncelleme.kontrol(false) }
     menu.add_item('Hakkında') do

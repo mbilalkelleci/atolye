@@ -10,6 +10,8 @@
     ['lazer', 'Lazer kesim dosyası hazırla', 'Kesilecek grupları seç ve bas: Lazer Kesim Hazırlayıcı SketchUp\'ın içinde açılır, parçalar kendiliğinden yüklenir, ayrılır, plakaya dizilir. DXF/SVG dosyalarını SketchUp kaydeder.', 'Her grup = bir parça']
   ];
 
+  const GUIDE = { temizle: 'su-temizle', duvar: 'su-duvar', pencere: 'su-bosluk', kapi: 'su-bosluk', sahne: 'su-sahneler', gorsel: 'su-gorsel', lazer: 'su-lazer' };
+
   function mount(root) {
     root.innerHTML = `
     <div class="su">
@@ -20,6 +22,7 @@
           <p class="lead">SketchUp'ın içine bir araç çubuğu ekler. Temizlik, duvar örme, boşluk açma, jüri sahneleri ve lazer aktarımı gibi angarya işleri tek tıkla yapar.</p>
           <div class="row gap-s wrap">
             <a class="btn" href="sketchup/ebru_atolye.rbz" download="ebru_atolye.rbz">Eklentiyi indir (.rbz)</a>
+            <a class="btn ghost" href="#/kilavuz/sketchup">Adım adım kılavuz</a>
             <span class="muted" id="suVer">SketchUp 2017 ve sonrası</span>
           </div>
         </div>
@@ -41,7 +44,7 @@
       <section class="su-grid">
         ${FEATURES.map(f => `<article class="card su-feat">
           <img src="sketchup/kaynak/ebru_atolye/simgeler/${f[0]}.svg" alt="" width="36" height="36">
-          <div><h4>${f[1]}</h4><p>${f[2]}</p><span class="tag-s">${f[3]}</span></div>
+          <div><h4>${f[1]}</h4><p>${f[2]}</p><span class="tag-s">${f[3]}</span><a class="guide-link" href="#/kilavuz/${GUIDE[f[0]]}">Nasıl kullanılır →</a></div>
         </article>`).join('')}
       </section>
     </div>`;

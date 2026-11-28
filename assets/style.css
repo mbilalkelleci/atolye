@@ -198,6 +198,47 @@ td:nth-child(3) { font-family: var(--mono); }
 .toast.bad { background: var(--cut); color: #fff; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* Kılavuz */
+.k { max-width: 1180px; margin: 0 auto; padding: 24px 24px 80px; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; align-items: start; }
+.k-toc { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; display: flex; flex-direction: column; gap: 14px; font-size: 13px; }
+.k-toc .eyebrow { margin: 0; }
+.k-toc-g { display: flex; flex-direction: column; gap: 2px; }
+.k-toc-g b { font-size: 12px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+.k-toc a { text-decoration: none; padding: 4px 10px; border-radius: 6px; border-left: 2px solid transparent; }
+.k-toc a:hover { background: var(--surface); }
+.k-toc a.on { border-left-color: var(--accent); background: var(--surface); color: var(--accent); }
+.k-body { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.k-head h1 { font-size: clamp(28px, 4vw, 38px); letter-spacing: -.02em; margin: 0 0 8px; }
+.k-gh { margin: 22px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-family: var(--mono); }
+.k-sec { padding: 20px 22px; scroll-margin-top: 76px; }
+.k-sec h3 { font-size: 18px; margin: 0 0 12px; }
+.k-sec h4 { margin: 18px 0 8px; }
+.k-sec p { margin: 0 0 12px; }
+.k-fig { display: block; width: 100%; max-width: 640px; height: auto; margin: 6px auto 16px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+.k-t { font-size: 12px; fill: var(--ink); }
+.k-t2 { font-size: 11px; fill: var(--ink-2); }
+.k-steps { counter-reset: k; list-style: none; padding: 0; margin: 4px 0 14px; display: flex; flex-direction: column; gap: 10px; }
+.k-steps li { counter-increment: k; position: relative; padding-left: 36px; min-height: 24px; }
+.k-steps li::before { content: counter(k); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font: 600 12px/24px var(--mono); text-align: center; }
+.k-dl { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 0; margin: 6px 0 14px; border-top: 1px solid var(--line); }
+.k-dl dt, .k-dl dd { padding: 9px 0; border-bottom: 1px solid var(--line); margin: 0; }
+.k-dl dt { font-weight: 600; padding-right: 16px; }
+.k-dl dd { color: var(--ink-2); }
+.k-note { padding: 10px 14px; border-radius: 9px; margin: 10px 0; font-size: 13.5px; border: 1px solid; }
+.k-note > b:first-child { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 2px; }
+.k-note.tip { background: color-mix(in srgb, var(--eng) 8%, var(--surface)); border-color: color-mix(in srgb, var(--eng) 30%, transparent); }
+.k-note.tip > b:first-child { color: var(--eng); }
+.k-note.warn { background: var(--warn-bg); border-color: var(--warn-line); }
+.k-note.warn > b:first-child { color: #a86b00; }
+.k-faq details { border-bottom: 1px solid var(--line); padding: 10px 0; }
+.k-faq summary { cursor: pointer; font-weight: 600; }
+.k-faq details > div { color: var(--ink-2); padding: 8px 0 2px 18px; }
+.k-more { margin: 6px 0 12px; }
+.k-more summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+kbd { font-family: var(--mono); font-size: .85em; padding: 1px 6px; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 5px; background: var(--surface); }
+.guide-link { display: block; margin-top: 6px; font-size: 12.5px; color: var(--accent); }
+.su-feat .guide-link { display: inline; margin: 0 0 0 10px; }
+
 .in-sketchup .offline, .in-sketchup #installBtn { display: none !important; }
 
 /* SketchUp eklentisi sayfası */
@@ -219,6 +260,10 @@ td:nth-child(3) { font-family: var(--mono); }
   .su { padding: 16px; }
   .su-hero { padding: 20px; }
   .su-hero-ico { display: none; }
+  .k { grid-template-columns: 1fr; padding: 16px 16px 64px; }
+  .k-toc { position: static; max-height: none; }
+  .k-dl { grid-template-columns: 1fr; }
+  .k-dl dt { border-bottom: 0; padding-bottom: 0; }
   .lz { grid-template-columns: 1fr; padding: 16px; }
   .lz-side { position: static; max-height: none; }
   .statsbar { position: static; }
