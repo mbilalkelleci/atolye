@@ -47,7 +47,6 @@
   }
 
   const upOf = axis => (axis === 'y' ? [0, 1, 0] : [0, 0, 1]);
-  const MAX_PANEL_MM = 8;
 
   /* Düzlem için 2B taban: dikey yüzlerde "yukarı" yukarıda kalsın */
   function basisFor(n, axis) {
@@ -169,6 +168,45 @@
   }
   function planeGap(r, s) { return V.dot(r.n, s.n) > 0 ? Math.abs(r.d - s.d) : Math.abs(r.d + s.d); }
 
+  /* "from" yüzünün ne kadarı (alan oranı) "to" yüzünün tam karşısına düşüyor?
+     Üst üste duran ama örtüşmeyen yüzler (ör. iki ayrı kotta teras) plaka çifti sayılmasın. */
+  function projCover(pos, from, to) {
+    const b = to.basis;
+    if (!to._t2) to._t2 = to.tris.map(t => t.map(i => [V.dot(pos[i], b.u), V.dot(pos[i], b.v)]));
+    const T2 = to._t2;
+    const inTri = (x, y, q) => {
+      const s1 = (q[1][0] - q[0][0]) * (y - q[0][1]) - (q[1][1] - q[0][1]) * (x - q[0][0]);
+      const s2 = (q[2][0] - q[1][0]) * (y - q[1][1]) - (q[2][1] - q[1][1]) * (x - q[1][0]);
+      const s3 = (q[0][0] - q[2][0]) * (y - q[2][1]) - (q[0][1] - q[2][1]) * (x - q[2][0]);
+      return (s1 >= -1e-9 && s2 >= -1e-9 && s3 >= -1e-9) || (s1 <= 1e-9 && s2 <= 1e-9 && s3 <= 1e-9);
+    };
+    let hit = 0, all = 0;
+    for (const t of from.tris) {
+      const P = t.map(i => pos[i]);
+      const a = V.len(V.cross(V.sub(P[1], P[0]), V.sub(P[2], P[0]))) / 2;
+      const c = [(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3, (P[0][2] + P[1][2] + P[2][2]) / 3];
+      // üçgen başına 4 örnek: ağırlık merkezi + köşelere doğru üç nokta
+      const samples = [c].concat(P.map(p => V.add(V.mul(c, 0.5), V.mul(p, 0.5))));
+      for (const s of samples) {
+        all += a / 4;
+        const x = V.dot(s, b.u), y = V.dot(s, b.v);
+        if (T2.some(q => inTri(x, y, q))) hit += a / 4;
+      }
+    }
+    return all > 0 ? hit / all : 0;
+  }
+
+  function scalePart(p, s) {
+    const sc = pts => pts.map(q => [q[0] * s, q[1] * s]);
+    p.outer = sc(p.outer);
+    p.holes = p.holes.map(sc);
+    p.cutLines = (p.cutLines || []).map(sc);
+    p.engr = (p.engr || []).map(e => ({ pts: sc(e.pts), closed: e.closed }));
+    p.bb = G.bbox([p.outer]);
+    p.area *= s * s;
+    return p;
+  }
+
   /* Plaka analizi: karşılıklı yüz çiftlerini bulur */
   function analyse(pos, T, opts) {
     const tol = opts.planeTol;
@@ -214,10 +252,14 @@
         if (s === r || used.has(s) || Math.abs(V.dot(s.n, r.n)) < 0.99995) continue;
         const gap = planeGap(r, s);
         // plaka: çok ince (en/boyun beşte birinden az) ve lazerle kesilebilir kalınlıkta (≤ 8 mm, çıktı ölçeğinde)
-        if (gap <= tol || gap >= 0.2 * dim || gap > MAX_PANEL_MM) continue;
+        // plaka: en/boyunun beşte birinden ince (ölçekten bağımsız, yalnızca geometriye bakar)
+        if (gap <= tol || gap >= 0.2 * dim) continue;
         if (Math.min(r.area, s.area) / Math.max(r.area, s.area) < 0.5) continue;
         if (overlapBig(r.bb, bbIn(pos, s.vids, r.basis)) < 0.5) continue;
-        if (!best || gap < best.gap) best = { s, gap };
+        if (best && gap >= best.gap) continue;
+        // gerçekten karşı karşıya mı? (iki yüz birbirinin büyük ölçüde tam karşısında olmalı)
+        if (projCover(pos, s, r) < 0.6 || projCover(pos, r, s) < 0.6) continue;
+        best = { s, gap };
       }
       if (!best) continue;
       used.add(r); used.add(best.s);
@@ -362,7 +404,13 @@
       for (const m of src.meshes) {
         const cfg = opts.layerCfg[m.layer] || {};
         if (cfg.action === 'ignore') continue;
-        const { pos, T } = weld(m.tris, src.factor, 1e-3);
+        // Ölçekten bağımsız analiz: nesneyi köşegeni 1000 birim olacak şekilde ölçekle, tüm eşikler buna göre;
+        // sonuçlar en sonda gerçek çıktı mm'sine çevrilir (k ile bölünür).
+        let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+        for (const t of m.tris) for (const p of t) for (let q = 0; q < 3; q++) { const v = p[q] * src.factor; if (v < lo[q]) lo[q] = v; if (v > hi[q]) hi[q] = v; }
+        const diag = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+        const k = diag > 1e-9 && isFinite(diag) ? 1000 / diag : 1;
+        const { pos, T } = weld(m.tris, src.factor * k, 1e-3);
         const pieces = [];
         for (const comp of components(T, pos.length)) {
           const a = analyse(pos, comp, { planeTol: tol, upAxis: opts.upAxis });
@@ -373,7 +421,8 @@
           const solid = mode === 'auto'
             ? (a.blocky ? (a.slopedShare > 0.08 ? 'faces' : 'slice') : (a.faceted && a.slopedShare > 0.25 ? 'faces' : 'slice'))
             : mode;
-          if (a.panels.length && a.coverage >= 0.3) {
+          // nesne ağırlıklı olarak ince plakalardan mı oluşuyor? (yüzeyinin en az %60'ı karşılıklı plaka çiftleri)
+          if (a.panels.length && a.coverage >= 0.6) {
             // ince plakalar + plaka çiftine uymayan yüzeyler (eğimli çatı, rampa, kalkan…)
             for (const p of a.panels) {
               let f = flatten(pos, p.region, tol);
@@ -395,7 +444,7 @@
               if (r) { const f = flatten(pos, r, tol); curved++; if (f.loops2d.length) pieces.push({ loops2d: f.loops2d, thickness: null, kind: 'surface' }); }
             }
           } else if (solid === 'slice') {
-            const s = slicePieces(pos, comp, { upAxis: opts.upAxis, layerMm });
+            const s = slicePieces(pos, comp, { upAxis: opts.upAxis, layerMm: layerMm * k });
             if (s.layers.length) { sliced++; sliceLayers += s.layers.length; pieces.push({ kind: 'slices', slice: s }); }
           } else if (solid === 'faces' && (a.blocky || a.faceted)) {
             const fp = facePieces(pos, comp, a, tol, a.R, 'solidface', true);
@@ -424,8 +473,8 @@
             const s = pc.slice;
             // her katmanı 2B parçalara çevir (birleştirme, çift çizgi temizliği, delikler)
             const built = s.layers.map(L => EA.parts2d.build([{ paths: L.segs.map(sg => ({ layer: '_', pts: sg, closed: false })), factor: 1, name: m.name }], {}, 0.05).parts);
-            built.forEach((ps, k) => {
-              const nextOuters = (built[k + 1] || []).map(q => q.outer);
+            built.forEach((ps, li) => {
+              const nextOuters = (built[li + 1] || []).map(q => q.outer);
               for (const p of ps) {
                 p.engr = []; // açık dilim parçaları kazıma olmasın
                 // üst katmanın izi (istiflerken hizalama için) — yalnızca bu parçanın üzerine düşen kısmı
@@ -464,20 +513,22 @@
                     }
                   }
                 }
-                p.thickness = s.step;
-                p.group = groupFor('slices', s.step);
-                p.objName = `${m.name} · kat ${k + 1}/${s.n}`;
-                p.layerNo = k + 1;
+                scalePart(p, 1 / k);
+                p.thickness = s.step / k;
+                p.group = groupFor('slices', s.step / k);
+                p.objName = `${m.name} · kat ${li + 1}/${s.n}`;
+                p.layerNo = li + 1;
                 parts.push(p);
               }
             });
             continue;
           }
           idx++;
-          const hier = EA.parts2d.buildHierarchy(pc.loops2d.map(pts => ({ pts, layer: m.layer, src: m.name })));
+          const hier = EA.parts2d.buildHierarchy(pc.loops2d.map(pts => ({ pts: pts.map(q => [q[0] / k, q[1] / k]), layer: m.layer, src: m.name })));
+          const thOut = pc.thickness == null ? null : pc.thickness / k;
           for (const p of hier) {
-            p.thickness = pc.thickness;
-            p.group = groupFor(pc.kind, pc.thickness);
+            p.thickness = thOut;
+            p.group = groupFor(pc.kind, thOut);
             p.objName = pieces.length > 1 ? `${m.name} · ${idx}` : m.name;
             parts.push(p);
           }
