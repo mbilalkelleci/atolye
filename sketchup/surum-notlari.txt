@@ -1,4 +1,1 @@
-• Yeni: "Bu görünümü kaydet" — ekranda o an ne görünüyorsa (sahne gerekmeden) yüksek çözünürlüklü PNG olarak kaydeder.
-• Yeni: "Normal görünüme dön" — kesiti kapatır, perspektife döner.
-• Yeni: "Jüri sahnelerini kaldır" ve menüde "Araç çubuğunu göster".
-• Düzeltme: Jüri sahnelerinde perspektif ve görünüşlere geçince model artık kesik kalmıyor.
+Yeni: "Vektörel çizim kaydet" — o anki görünümü ya da tüm sahneleri ölçekli vektör çizim olarak kaydeder. PDF (SketchUp Pro'nun kendi çıktısı) ya da SVG + DXF (her sürümde; arkada kalan çizgiler ayıklanır, kesit çizgileri kalın ayrı katmanda).

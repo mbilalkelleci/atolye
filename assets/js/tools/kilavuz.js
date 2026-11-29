@@ -339,6 +339,20 @@
       ])}
       <p>Dosyalar sırayla adlandırılır: <code>01_Perspektif.png</code>, <code>02_Aksonometri.png</code>, <code>03_Plan.png</code>…</p>` },
 
+    { id: 'su-vektor', group: 'SketchUp Eklentisi', title: 'Vektörel çizim kaydet', html: `
+      <p>Pafta için çizgi çizim: plan, kesit, görünüş ya da herhangi bir açı. Görsel (PNG) yerine çizgilerden oluşan, büyütünce bozulmayan, Illustrator / AutoCAD / Pafta aracında düzenlenebilen dosya.</p>
+      ${steps([
+        'İstediğin görünümü ayarla. Ölçekli çizim için kamera düz (paralel) olmalı: <code>Camera › Parallel Projection</code> ya da jüri sahnelerinden Plan / Görünüş sekmesi.',
+        'Araç çubuğunda <b>Vektörel çizim kaydet</b>.',
+        '<b>Ne kaydedilsin?</b>: bu görünüm, tüm sahneler ya da yalnız jüri sahneleri. <b>Biçim</b> ve <b>ölçeği</b> seç → OK.',
+        'Tek görünümde dosya adını, sahnelerde klasörü seç. Sahneler sırayla açılıp kaydedilir; bitene kadar dokunma.'
+      ])}
+      ${dl([
+        ['PDF (SketchUp Pro)', 'SketchUp\'ın kendi vektör çıktısı: gizli çizgiler, kesitler ve çizgi stilleri ekranda nasılsa öyle. Baskıya ya da Illustrator\'a doğrudan uygun.'],
+        ['SVG + DXF (her sürümde)', 'Eklentinin kendi çizicisi: görünen kenarları çıkarır, arkada kalanları ayıklar; etkin kesit varsa kesit çizgilerini kalın, ayrı <b>KESIT</b> katmanına koyar. DXF AutoCAD\'de, SVG Illustrator / Inkscape\'te ve Pafta aracında açılır.'],
+        ['Ölçek', 'Düz görünüşte çizim gerçek ölçekte (ör. 1:100) milimetre olarak çıkar; paftaya doğrudan yerleştirilebilir. Perspektifte ölçek uygulanmaz.']
+      ])}
+      ${warn('SVG + DXF çizicisi yalnızca çizgileri (kenarları) alır: yumuşatılmış eğri yüzeylerin dış hatları (silindir kenarı gibi) çıkmayabilir. Büyük modellerde birkaç saniye ile birkaç dakika sürebilir; SketchUp\'ın altındaki durum çubuğunda ilerleme yazar.')}` },
     { id: 'su-lazer', group: 'SketchUp Eklentisi', title: 'Lazer kesim dosyası hazırla', html: `
       ${steps([
         'Lazerde kesilecek grupları <b>seç</b> (hiçbir şey seçmezsen modeldeki tüm görünür parçaları göndermeyi önerir).',

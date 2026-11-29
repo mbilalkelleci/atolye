@@ -8,11 +8,12 @@
     ['sahne', 'Jüri sahnelerini kur', 'Perspektif, aksonometri, kesitli plan ve dört görünüşü tek seferde sahne olarak kurar. Plan kesit yüksekliği ayarlanabilir; tekrar çalıştırınca eskilerin yerine geçer.', 'Sahne sekmeleri üstte'],
     ['normal', 'Normal görünüme dön', 'Plan kesitini kapatır, perspektife döner. Jüri sahnelerine baktıktan sonra modellemeye kaldığın yerden devam et. Sahneleri tamamen silmek için menüde "Jüri sahnelerini kaldır" var.', 'Tek tık'],
     ['foto', 'Bu görünümü kaydet', 'Ekranda o an ne görüyorsan (sahne kurmana gerek yok) 1920–6000 piksel, istersen şeffaf arka planlı PNG olarak kaydeder.', 'Perspektif → görsel'],
+    ['vektor', 'Vektörel çizim kaydet', 'Plan, kesit, görünüş ya da o anki açıyı 1:50, 1:100… ölçekli vektör çizim olarak kaydeder: PDF (SketchUp Pro) ya da Illustrator / AutoCAD\'de açılan SVG + DXF. Kesit çizgileri kalın ayrı katmanda.', 'Pafta için çizgi çizim'],
     ['gorsel', 'Sahneleri görsel olarak kaydet', 'Tüm sahneleri (ya da yalnızca jüri sahnelerini) 1920–6000 piksel genişlikte, istersen şeffaf arka planla PNG olarak sırayla kaydeder.', 'Pafta için hazır görseller'],
     ['lazer', 'Lazer kesim dosyası hazırla', 'Kesilecek grupları seç ve bas: Lazer Kesim Hazırlayıcı SketchUp\'ın içinde açılır, parçalar kendiliğinden yüklenir, ayrılır, plakaya dizilir. DXF/SVG dosyalarını SketchUp kaydeder.', 'Her grup = bir parça']
   ];
 
-  const GUIDE = { temizle: 'su-temizle', duvar: 'su-duvar', pencere: 'su-bosluk', kapi: 'su-bosluk', sahne: 'su-sahneler', normal: 'su-sahneler', foto: 'su-gorsel', gorsel: 'su-gorsel', lazer: 'su-lazer' };
+  const GUIDE = { temizle: 'su-temizle', duvar: 'su-duvar', pencere: 'su-bosluk', kapi: 'su-bosluk', sahne: 'su-sahneler', normal: 'su-sahneler', foto: 'su-gorsel', vektor: 'su-vektor', gorsel: 'su-gorsel', lazer: 'su-lazer' };
 
   function mount(root) {
     root.innerHTML = `

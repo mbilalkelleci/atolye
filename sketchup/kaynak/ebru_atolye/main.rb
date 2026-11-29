@@ -59,7 +59,7 @@ module EbruAtolye
   end
 end
 
-%w[temizlik duvar sahneler lazer guncelleme].each do |dosya|
+%w[temizlik duvar sahneler lazer vektor guncelleme].each do |dosya|
   require File.join(EbruAtolye::PLUGIN_DIR, dosya)
 end
 
@@ -75,10 +75,11 @@ module EbruAtolye
     k[:lazer]   = komut('Lazer kesim dosyası hazırla', 'Seçili grupları Lazer Kesim Hazırlayıcı\'ya gönderir: parçalara ayırır, plakaya dizer, DXF/SVG verir', 'lazer') { Lazer.ac }
     k[:foto]    = komut('Bu görünümü kaydet', 'Ekranda o an görünen görüntüyü yüksek çözünürlüklü PNG olarak kaydeder', 'foto') { Sahneler.gorunumu_kaydet }
     k[:normal]  = komut('Normal görünüme dön', 'Kesiti kapatır, perspektife döner: modellemeye kaldığın yerden devam et', 'normal') { Sahneler.normale_don }
+    k[:vektor]  = komut('Vektörel çizim kaydet', 'Görünümü ya da sahneleri vektörel çizim olarak kaydeder (PDF ya da SVG + DXF), ölçekli', 'vektor') { Vektor.calistir }
     k[:kaldir]  = komut('Jüri sahnelerini kaldır', 'Eklentinin kurduğu jüri sahnelerini ve plan kesitini siler (kendi sahnelerine dokunmaz)', 'sahne') { Sahneler.kaldir }
 
     menu = UI.menu('Plugins').add_submenu('Ebru Atölye')
-    [:temizle, nil, :duvar, :pencere, :kapi, nil, :sahne, :normal, :kaldir, :gorsel, :foto, nil, :lazer].each do |key|
+    [:temizle, nil, :duvar, :pencere, :kapi, nil, :sahne, :normal, :kaldir, :gorsel, :foto, :vektor, nil, :lazer].each do |key|
       key ? menu.add_item(k[key]) : menu.add_separator
     end
     menu.add_item(komut('Lazer için OBJ dosyası kaydet', 'Seçili grupları mm cinsinden OBJ dosyasına yazar', 'lazer') { Lazer.disa_aktar })
@@ -92,8 +93,8 @@ module EbruAtolye
     end
 
     tb = UI::Toolbar.new('Ebru Atölye')
-    [:temizle, :duvar, :pencere, :kapi, :sahne, :normal, :gorsel, :foto, :lazer].each_with_index do |key, i|
-      tb.add_separator if [1, 4, 6, 8].include?(i)
+    [:temizle, :duvar, :pencere, :kapi, :sahne, :normal, :gorsel, :foto, :vektor, :lazer].each_with_index do |key, i|
+      tb.add_separator if [1, 4, 6, 9].include?(i)
       tb.add_item(k[key])
     end
     tb.get_last_state == TB_NEVER_SHOWN ? tb.show : tb.restore
