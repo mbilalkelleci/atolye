@@ -18,9 +18,15 @@
       if (i === undefined) { i = pos.length; pos.push([x, y, z]); map.set(k, i); }
       return i;
     };
+    const seen = new Set();
     for (const t of tris) {
       const a = id(t[0]), b = id(t[1]), c = id(t[2]);
       if (a === b || b === c || a === c) continue;
+      // aynı yönde iki kez kaydedilmiş üçgenleri at (ters yönlü kopyalar = çift taraflı yüz, onlar ayrıca ele alınır)
+      const m = Math.min(a, b, c);
+      const k = m === a ? a + ',' + b + ',' + c : m === b ? b + ',' + c + ',' + a : c + ',' + a + ',' + b;
+      if (seen.has(k)) continue;
+      seen.add(k);
       T.push([a, b, c]);
     }
     return { pos, T };
@@ -222,25 +228,59 @@
         const along2 = Math.abs(r.n[0]) > Math.abs(opts.upAxis === 'y' ? r.n[2] : r.n[1]);
         if (along2) take = take.area <= other.area ? take : other;
       }
-      panels.push({ region: take, thickness: best.gap });
+      panels.push({ region: take, other: take === r ? best.s : r, thickness: best.gap });
     }
     const realTotal = total - dupArea;
-    // plakalara ait olmayan, kayda değer kalan yüzey (plaka kenar şeritleri hariç)
+    // plakalara ait olmayan, kayda değer kalan yüzeyler (plaka kenar şeritleri hariç):
+    // eğimli çatı, rampa, kalkan üçgeni gibi plaka çiftine uymayan yüzeyler kaybolmasın
     const tmax = panels.reduce((m, p) => Math.max(m, p.thickness), 0);
-    let residual = 0;
-    if (panels.length) {
-      for (const r of R) {
-        if (used.has(r)) continue;
-        const lp = regionLoops(pos, r.tris, tol);
-        let per = 0;
-        for (const l of lp.loops) for (let i = 0; i < l.length; i++) per += V.len(V.sub(pos[l[i]], pos[l[(i + 1) % l.length]]));
-        const width = per > 0 ? 2 * r.area / per : 0;
-        if (width > tmax * 1.6 + tol) residual += r.area;
+    const residual = [];
+    let residualArea = 0;
+    for (const r of R) {
+      if (used.has(r) || r.area < realTotal * 0.003) continue;
+      const lp = regionLoops(pos, r.tris, tol);
+      let per = 0;
+      for (const l of lp.loops) for (let i = 0; i < l.length; i++) per += V.len(V.sub(pos[l[i]], pos[l[(i + 1) % l.length]]));
+      const width = per > 0 ? 2 * r.area / per : 0;
+      if (panels.length && width <= tmax * 1.6 + tol) continue;
+      residual.push(r); residualArea += r.area;
+    }
+    // kapalı hacim mi, açık yüzey mi? (çift taraflı kopyalar atıldıktan sonra sınır kenarı kalıyor mu)
+    const em = new Map();
+    for (const r of R) {
+      if (dropped.has(r)) continue;
+      for (const t of r.tris) for (let q = 0; q < 3; q++) {
+        const a = t[q], b = t[(q + 1) % 3];
+        const k = a < b ? a + '_' + b : b + '_' + a;
+        em.set(k, (em.get(k) || 0) + 1);
       }
     }
+    // sınır kenarı içeren yüzeylerin alan payı: nesnenin çoğu açıksa "kalınlıksız yüzey" sayılır
+    // (kapalı bir kütledeki tek bir cam yüzey bütün nesneyi açık yapmasın)
+    let openArea = 0;
+    for (const r of R) {
+      if (dropped.has(r)) continue;
+      let hasB = false;
+      for (const t of r.tris) {
+        for (let q = 0; q < 3 && !hasB; q++) {
+          const a = t[q], b = t[(q + 1) % 3];
+          if (em.get(a < b ? a + '_' + b : b + '_' + a) === 1) hasB = true;
+        }
+        if (hasB) break;
+      }
+      if (hasB) openArea += r.area;
+    }
+    // eğimli (ne yatay ne dikey) yüzeylerin payı
+    let sloped = 0;
+    for (const r of R) {
+      if (dropped.has(r)) continue;
+      const k = Math.abs(V.dot(r.n, up));
+      if (k > 0.05 && k < 0.95) sloped += r.area;
+    }
     return {
-      R, total: realTotal, used, dropped, panels, up, blocky: dirs.length <= 8,
-      coverage: pairedArea / Math.max(1e-9, realTotal), residualShare: residual / Math.max(1e-9, realTotal)
+      R, total: realTotal, used, dropped, panels, up, blocky: dirs.length <= 8, residual,
+      coverage: pairedArea / Math.max(1e-9, realTotal), residualShare: residualArea / Math.max(1e-9, realTotal),
+      open: openArea / Math.max(1e-9, realTotal) > 0.5, slopedShare: sloped / Math.max(1e-9, realTotal)
     };
   }
 
@@ -250,16 +290,17 @@
     return { loops2d, open: lp.open, loops3d: lp.loops };
   }
 
-  /* Plaka olmayan köşeli nesne: her düz yüz ayrı parça (zemine oturan alt yüz hariç) */
-  function facePieces(pos, T, a, tol) {
+  /* Düz yüzleri gerçek şekilleriyle (eğimliler yatırılarak) parça yapar.
+     skipBottom: kapalı hacimlerde zemine oturan alt yüzü atla */
+  function facePieces(pos, T, a, tol, regions, kind, skipBottom) {
     let minUp = Infinity;
     for (const v of new Set(T.flat())) minUp = Math.min(minUp, V.dot(pos[v], a.up));
     const out = [];
-    for (const r of a.R) {
+    for (const r of regions) {
       if (a.dropped.has(r) || r.area < a.total * 0.003) continue;
-      if (Math.abs(V.dot(r.n, a.up)) > 0.9 && Math.abs(V.dot(pos[r.vids[0]], a.up) - minUp) < tol * 10) continue;
+      if (skipBottom && Math.abs(V.dot(r.n, a.up)) > 0.9 && Math.abs(V.dot(pos[r.vids[0]], a.up) - minUp) < tol * 10) continue;
       const f = flatten(pos, r, tol);
-      if (f.loops2d.length) out.push({ loops2d: f.loops2d, thickness: null, kind: 'face' });
+      if (f.loops2d.length) out.push({ loops2d: f.loops2d, thickness: null, kind });
     }
     return out;
   }
@@ -303,9 +344,9 @@
    */
   function extract(sources, opts) {
     const parts = [], warnings = [];
-    const mode = opts.solidMode || 'slice';
+    const mode = opts.solidMode || 'auto';
     const layerMm = Math.max(0.2, opts.layerMm || 2);
-    let open = 0, splitObjs = 0, faceCount = 0, curved = 0, sliced = 0, sliceLayers = 0;
+    let open = 0, splitObjs = 0, faceCount = 0, curved = 0, sliced = 0, sliceLayers = 0, surfaceCount = 0, solidFaceCount = 0;
     const tol = 0.01;
     for (const src of sources) {
       for (const m of src.meshes) {
@@ -316,18 +357,35 @@
         for (const comp of components(T, pos.length)) {
           const a = analyse(pos, comp, { planeTol: tol, upAxis: opts.upAxis });
           if (!a) continue;
-          if (a.panels.length && a.coverage >= 0.5 && a.residualShare < 0.15) {
+          // kapalı dolu hacimlerde yöntem: otomatikte eğimli çatı/yüzey varsa kutu gibi aç, yoksa dilimle
+          const solid = mode === 'auto' ? (!a.blocky ? 'slice' : a.slopedShare > 0.08 ? 'faces' : 'slice') : mode;
+          if (a.panels.length && a.coverage >= 0.3) {
+            // ince plakalar + plaka çiftine uymayan yüzeyler (eğimli çatı, rampa, kalkan…)
             for (const p of a.panels) {
-              const f = flatten(pos, p.region, tol);
+              let f = flatten(pos, p.region, tol);
+              if (!f.loops2d.length || f.open) { const g = flatten(pos, p.other, tol); if (g.loops2d.length && (!g.open || !f.loops2d.length)) f = g; }
               open += f.open;
               if (f.loops2d.length) pieces.push({ loops2d: f.loops2d, thickness: p.thickness, kind: 'panel' });
             }
-          } else if (mode === 'slice') {
+            const extra = facePieces(pos, comp, a, tol, a.residual, 'face', true);
+            faceCount += extra.length;
+            pieces.push(...extra);
+          } else if (a.open) {
+            // kalınlıksız yüzeyler (SketchUp'ta tek yüz çizilmiş çatı, eğimli yüzey…): her düz yüz gerçek şekliyle
+            if (a.blocky) {
+              const sp = facePieces(pos, comp, a, tol, a.R, 'surface', false);
+              surfaceCount += sp.length;
+              pieces.push(...sp);
+            } else {
+              const r = a.R.find(x => !a.dropped.has(x));
+              if (r) { const f = flatten(pos, r, tol); curved++; if (f.loops2d.length) pieces.push({ loops2d: f.loops2d, thickness: null, kind: 'surface' }); }
+            }
+          } else if (solid === 'slice') {
             const s = slicePieces(pos, comp, { upAxis: opts.upAxis, layerMm });
             if (s.layers.length) { sliced++; sliceLayers += s.layers.length; pieces.push({ kind: 'slices', slice: s }); }
-          } else if (mode === 'faces' && a.blocky) {
-            const fp = facePieces(pos, comp, a, tol);
-            faceCount += fp.length;
+          } else if (solid === 'faces' && a.blocky) {
+            const fp = facePieces(pos, comp, a, tol, a.R, 'solidface', true);
+            solidFaceCount += fp.length;
             pieces.push(...fp);
           } else {
             const r = a.R.find(x => !a.dropped.has(x));
@@ -342,7 +400,8 @@
         let idx = 0;
         const groupFor = (kind, th) => {
           if (opts.groupBy === 'layer') return cfg.group || m.layer;
-          if (kind === 'face') return 'Kütle yüzeyleri';
+          if (kind === 'solidface') return 'Kütle yüzeyleri';
+          if (kind === 'face' || kind === 'surface') return 'Yüzeyler (eğimli / kalınlıksız)';
           if (kind === 'slices') return `Katmanlar (${(Math.round(th * 10) / 10).toFixed(1)} mm)`;
           return th ? (Math.round(th * 10) / 10).toFixed(1) + ' mm' : 'Yüzey (kalınlıksız)';
         };
@@ -413,7 +472,9 @@
     }
     if (splitObjs) warnings.push(`${splitObjs} nesne birden fazla parçadan oluşuyordu; otomatik olarak ayrıldı (gruplamana gerek yok). Birleşik duvarlarda bir yöndeki duvarlar tam boy, diğer yöndekiler aralarına oturacak boyda çıkarıldı.`);
     if (sliced) warnings.push(`${sliced} kütle / eğri nesne ${layerMm} mm'lik katmanlara dilimlendi (${sliceLayers} katman). Katmanları sırayla üst üste yapıştır: her katmana bir üstteki katmanın izi mavi olarak kazındı, parça listesinde "kat 1, 2…" sırası yazıyor.`);
-    if (faceCount) warnings.push(`${faceCount} kütle yüzeyi (cephe, çatı) ayrı parça olarak çıkarıldı; zemine oturan alt yüzler hariç. Köşelerde malzeme kalınlığı kadar bindirme olacağını hesaba kat.`);
+    if (faceCount) warnings.push(`${faceCount} plaka olmayan yüzey (eğimli çatı, rampa, kalkan gibi) gerçek şekliyle ayrı parça yapıldı ("Yüzeyler" grubu).`);
+    if (surfaceCount) warnings.push(`${surfaceCount} kalınlıksız yüzey (ör. tek yüz olarak çizilmiş çatı) gerçek şekliyle, eğimi düzleme yatırılarak parça yapıldı ("Yüzeyler" grubu). Hangi malzemeden keseceğini sen seç.`);
+    if (solidFaceCount) warnings.push(`${solidFaceCount} kütle yüzeyi (cephe, eğimli çatı, kalkan) kutu gibi ayrı parçalar olarak çıkarıldı; zemine oturan alt yüzler hariç. Köşelerde malzeme kalınlığı kadar bindirme olacağını hesaba kat.`);
     if (curved) warnings.push(curved + ' nesne büyük ölçüde eğri yüzeyli; yalnızca en büyük düz yüzü alındı.');
     if (open) warnings.push(open + ' kapanmayan kenar zinciri atlandı (modelde açık kenar / bozuk ağ olabilir).');
     return { parts, warnings };

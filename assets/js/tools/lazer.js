@@ -19,7 +19,7 @@
   const DEFAULTS = {
     scale: 100, preset: '600x400', sheetW: 600, sheetH: 400, margin: 5, spacing: 3,
     rotMode: 'free', label: true, labelH: 3, joinTol: 0.05, upAxis: 'z', groupBy: 'thickness',
-    solidMode: 'slice', layerMm: 2,
+    solidMode: 'auto', layerMm: 2,
     border: false, meshUnit: 1
   };
 
@@ -28,7 +28,13 @@
   const safeName = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i').replace(/İ/g, 'I').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || 'grup';
 
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(STORE) || '{}'); return { set: Object.assign({}, DEFAULTS, s.set || {}), layerCfg: s.layerCfg || {} }; }
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE) || '{}');
+      const set = Object.assign({}, DEFAULTS, s.set || {});
+      // eski kayıtlı "dilimle" varsayılanını bir kez yeni "Otomatik"e taşı
+      if (!set.solidModeV2) { set.solidMode = 'auto'; set.solidModeV2 = true; }
+      return { set, layerCfg: s.layerCfg || {} };
+    }
     catch (e) { return { set: Object.assign({}, DEFAULTS), layerCfg: {} }; }
   }
   function save(S) { try { localStorage.setItem(STORE, JSON.stringify({ set: S.set, layerCfg: S.layerCfg })); } catch (e) { /* önemsiz */ } }
@@ -92,6 +98,7 @@
           <p class="hint">Ahşap damarı ya da baskılı doku yönü önemli değilse "Serbest" en az plakayı kullanır.</p>
           <label class="lbl">Kütle blokları ve eğri formlar</label>
           <select id="lzSolid">
+            <option value="auto">Otomatik (eğimli çatılı kütleler kutu gibi, diğerleri katman)</option>
             <option value="slice">Katmanlara dilimle (üst üste yapıştırılır)</option>
             <option value="faces">Yüzeylerini ayrı parça yap (kutu gibi)</option>
             <option value="largest">Yalnızca en büyük düz yüzü al</option>
@@ -139,7 +146,7 @@
       $('lzMargin').value = s.margin; $('lzSpacing').value = s.spacing;
       $('lzRot').value = s.rotMode; $('lzLabel').checked = s.label; $('lzLabelH').value = s.labelH;
       $('lzTol').value = s.joinTol; $('lzGroupBy').value = s.groupBy; $('lzUp').value = s.upAxis; $('lzBorder').checked = s.border;
-      $('lzSolid').value = s.solidMode; $('lzLayerMm').value = s.layerMm; $('lzLayerMm').disabled = s.solidMode !== 'slice';
+      $('lzSolid').value = s.solidMode; $('lzLayerMm').value = s.layerMm; $('lzLayerMm').disabled = s.solidMode !== 'slice' && s.solidMode !== 'auto';
       const mm = 1000 / s.scale;
       $('lzScaleHint').textContent = s.scale == 1 ? 'Çizim zaten maket boyutunda (1 mm = 1 mm).' : `Gerçekte 1 m → maketde ${fmt(mm, mm < 1 ? 2 : 1)} mm`;
     }

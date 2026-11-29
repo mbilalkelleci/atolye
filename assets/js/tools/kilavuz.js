@@ -122,7 +122,8 @@
       <p>Modeli lazer için özel olarak hazırlaman gerekmiyor; <b>gruplamana ya da parçalara ayırmana gerek yok</b>. Uygulama modele bakıp neyin ne olduğunu kendisi anlar:</p>
       ${dl([
         ['Duvar, döşeme, kot katmanı', 'İnce plakalar birbirine yapışık olsa da (tek grup, BooleanUnion) <b>her biri ayrı parça</b> olarak çıkar. Birleşik duvarlarda bir yöndeki duvarlar tam boy, diğer yöndekiler aralarına oturacak boyda kesilir; maket birleşince köşeler tam kapanır.'],
-        ['Dolu kütle blokları, eğri formlar', 'Kalın bloklar (kütle maketi gibi) ve eğri formlar <b>katman katman dilimlenir</b>: her katman malzeme kalınlığındadır, üst üste yapıştırılır. Her katmanın üstüne, bir üstteki katmanın yeri mavi çizgiyle kazınır.']
+        ['Eğimli parçalar', 'Eğimli çatı plakaları, rampalar, kalkan duvarları <b>gerçek şekilleriyle</b> çıkar: eğim düzleme yatırılır, ölçüler gerçek eğim boyudur. Kalınlıksız çizilmiş çatı yüzeyleri de (SketchUp\'ta tek yüz) ayrı parça olur ("Yüzeyler" grubu).'],
+        ['Dolu kütle blokları, eğri formlar', 'Düz çatılı kalın bloklar ve eğri formlar <b>katman katman dilimlenir</b>: her katman malzeme kalınlığındadır, üst üste yapıştırılır; her katmanın üstüne bir üstteki katmanın yeri mavi çizgiyle kazınır. <b>Eğimli çatılı</b> dolu kütleler ise kutu gibi açılır: her cephe, çatı yüzü ve kalkan üçgeni ayrı parça olur.']
       ])}
       <p>Plakaların doğru gruplanması için tek kural: <b>modeldeki kalınlık = malzeme kalınlığı × ölçek</b>. Uygulama parçaları kalınlıklarına göre malzemelere ayırır (2 mm karton, 3 mm MDF gibi).</p>
       ${D.kalinlik}
@@ -147,7 +148,7 @@
         ['Kenar boşluğu', 'Plakanın kenarında boş bırakılan pay (genelde 5 mm). Malzeme kenarları çoğu zaman düzgün değildir; makine de kenarı tutar.'],
         ['Parça arası', 'İki parça arasındaki boşluk (2–3 mm önerilir). Çok küçük olursa lazer iki parçayı birbirine yakabilir, parçalar ayrılırken kırılabilir.'],
         ['Parçaları döndürme', '<b>Serbest</b>: en az plaka için parçaları istediği gibi çevirir (çoğu durumda bunu kullan). <b>Yalnızca 90°</b>: yalnızca dik açılarla çevirir. <b>Yönü koru</b>: ahşap damarı ya da baskılı doku yönü önemliyse parçalar modeldeki yönünde kalır.'],
-        ['Kütle blokları ve eğri formlar', '<b>Katmanlara dilimle</b> (önerilen): dolu bloklar ve eğri formlar malzeme kalınlığında yatay katmanlara bölünür, üst üste yapıştırılır. <b>Yüzeylerini ayrı parça yap</b>: blokların cephe ve çatıları kutu gibi ayrı parçalar olur. <b>Yalnızca en büyük düz yüz</b>: eski davranış.'],
+        ['Kütle blokları ve eğri formlar', '<b>Otomatik</b> (önerilen): eğimli çatılı kütleler kutu gibi açılır, diğerleri katmanlara dilimlenir. <b>Katmanlara dilimle</b>: dolu bloklar ve eğri formlar malzeme kalınlığında yatay katmanlara bölünür, üst üste yapıştırılır. <b>Yüzeylerini ayrı parça yap</b>: blokların cephe ve çatıları kutu gibi ayrı parçalar olur. <b>Yalnızca en büyük düz yüz</b>: eski davranış.'],
         ['Katman (malzeme) kalınlığı', 'Dilimlerken her katmanın kalınlığı: kullanacağın kartonun / MDF\'nin kalınlığını yaz. Model yüksekliği buna göre katmanlara bölünür; parça listesinde her katmanın sırası "kat 1/10, kat 2/10…" diye yazar.'],
         ['Parça numaraları', 'Her parçaya A1, A2… gibi küçük bir numara kazınır; maketi birleştirirken hangi parçanın nereye gittiğini bulursun. Harf malzeme grubunu, sayı parçayı gösterir. Görünen yüzde numara istemiyorsan kutuyu kapat; numaralar yine parça listesinde olur.'],
         ['Yazı yüksekliği', 'Kazınan numaranın boyu (3 mm iyi bir başlangıç). Parçaya sığmazsa uygulama küçültür; çok küçük parçalara numara koymaz.']
