@@ -237,7 +237,7 @@
     const residual = [];
     let residualArea = 0;
     for (const r of R) {
-      if (used.has(r) || r.area < realTotal * 0.003) continue;
+      if (used.has(r) || r.area < 1) continue;
       const lp = regionLoops(pos, r.tris, tol);
       let per = 0;
       for (const l of lp.loops) for (let i = 0; i < l.length; i++) per += V.len(V.sub(pos[l[i]], pos[l[(i + 1) % l.length]]));
@@ -277,8 +277,16 @@
       const k = Math.abs(V.dot(r.n, up));
       if (k > 0.05 && k < 0.95) sloped += r.area;
     }
+    // fasetli (köşeli çok yüzlü) form mu? Eğri yüzeyler yüzlerce küçük üçgenden oluşur;
+    // kristal / cam yapı gibi fasetli formlarda ise az sayıda belirgin düz yüz vardır.
+    let facetArea = 0, facetCount = 0;
+    for (const r of R) {
+      if (dropped.has(r) || r.area < realTotal * 0.002) continue;
+      facetCount++; facetArea += r.area;
+    }
+    const faceted = facetCount <= 150 && facetArea >= realTotal * 0.9;
     return {
-      R, total: realTotal, used, dropped, panels, up, blocky: dirs.length <= 8, residual,
+      R, total: realTotal, used, dropped, panels, up, blocky: dirs.length <= 8, faceted, residual,
       coverage: pairedArea / Math.max(1e-9, realTotal), residualShare: residualArea / Math.max(1e-9, realTotal),
       open: openArea / Math.max(1e-9, realTotal) > 0.5, slopedShare: sloped / Math.max(1e-9, realTotal)
     };
@@ -297,8 +305,10 @@
     for (const v of new Set(T.flat())) minUp = Math.min(minUp, V.dot(pos[v], a.up));
     const out = [];
     for (const r of regions) {
-      if (a.dropped.has(r) || r.area < a.total * 0.003) continue;
-      if (skipBottom && Math.abs(V.dot(r.n, a.up)) > 0.9 && Math.abs(V.dot(pos[r.vids[0]], a.up) - minUp) < tol * 10) continue;
+      // yalnızca gerçekten önemsiz kırıntıları at (çıktıda 1 mm²'den küçük); küçük fasetler de parçadır
+      if (a.dropped.has(r) || r.area < 1) continue;
+      // taban: tam yatay ve bütün köşeleri en alt seviyede olan yüz (eğimli alt yüzler taban sayılmaz)
+      if (skipBottom && Math.abs(V.dot(r.n, a.up)) > 0.995 && r.vids.every(v => Math.abs(V.dot(pos[v], a.up) - minUp) < tol * 10)) continue;
       const f = flatten(pos, r, tol);
       if (f.loops2d.length) out.push({ loops2d: f.loops2d, thickness: null, kind });
     }
@@ -358,7 +368,11 @@
           const a = analyse(pos, comp, { planeTol: tol, upAxis: opts.upAxis });
           if (!a) continue;
           // kapalı dolu hacimlerde yöntem: otomatikte eğimli çatı/yüzey varsa kutu gibi aç, yoksa dilimle
-          const solid = mode === 'auto' ? (!a.blocky ? 'slice' : a.slopedShare > 0.08 ? 'faces' : 'slice') : mode;
+          // otomatik: eğimli yüzlü köşeli / fasetli kütleler (eğimli çatı, kristal, cam yapı) kutu gibi açılır;
+          // düz çatılı bloklar ve gerçekten eğri formlar dilimlenir
+          const solid = mode === 'auto'
+            ? (a.blocky ? (a.slopedShare > 0.08 ? 'faces' : 'slice') : (a.faceted && a.slopedShare > 0.25 ? 'faces' : 'slice'))
+            : mode;
           if (a.panels.length && a.coverage >= 0.3) {
             // ince plakalar + plaka çiftine uymayan yüzeyler (eğimli çatı, rampa, kalkan…)
             for (const p of a.panels) {
@@ -372,7 +386,7 @@
             pieces.push(...extra);
           } else if (a.open) {
             // kalınlıksız yüzeyler (SketchUp'ta tek yüz çizilmiş çatı, eğimli yüzey…): her düz yüz gerçek şekliyle
-            if (a.blocky) {
+            if (a.blocky || a.faceted) {
               const sp = facePieces(pos, comp, a, tol, a.R, 'surface', false);
               surfaceCount += sp.length;
               pieces.push(...sp);
@@ -383,7 +397,7 @@
           } else if (solid === 'slice') {
             const s = slicePieces(pos, comp, { upAxis: opts.upAxis, layerMm });
             if (s.layers.length) { sliced++; sliceLayers += s.layers.length; pieces.push({ kind: 'slices', slice: s }); }
-          } else if (solid === 'faces' && a.blocky) {
+          } else if (solid === 'faces' && (a.blocky || a.faceted)) {
             const fp = facePieces(pos, comp, a, tol, a.R, 'solidface', true);
             solidFaceCount += fp.length;
             pieces.push(...fp);
@@ -474,7 +488,7 @@
     if (sliced) warnings.push(`${sliced} kütle / eğri nesne ${layerMm} mm'lik katmanlara dilimlendi (${sliceLayers} katman). Katmanları sırayla üst üste yapıştır: her katmana bir üstteki katmanın izi mavi olarak kazındı, parça listesinde "kat 1, 2…" sırası yazıyor.`);
     if (faceCount) warnings.push(`${faceCount} plaka olmayan yüzey (eğimli çatı, rampa, kalkan gibi) gerçek şekliyle ayrı parça yapıldı ("Yüzeyler" grubu).`);
     if (surfaceCount) warnings.push(`${surfaceCount} kalınlıksız yüzey (ör. tek yüz olarak çizilmiş çatı) gerçek şekliyle, eğimi düzleme yatırılarak parça yapıldı ("Yüzeyler" grubu). Hangi malzemeden keseceğini sen seç.`);
-    if (solidFaceCount) warnings.push(`${solidFaceCount} kütle yüzeyi (cephe, eğimli çatı, kalkan) kutu gibi ayrı parçalar olarak çıkarıldı; zemine oturan alt yüzler hariç. Köşelerde malzeme kalınlığı kadar bindirme olacağını hesaba kat.`);
+    if (solidFaceCount) warnings.push(`${solidFaceCount} yüz (cephe, eğimli çatı, faset) gerçek şekliyle ayrı parça olarak çıkarıldı; zemine oturan taban hariç. Parçalar kenarlarından birleştirilir: köşelerde malzeme kalınlığı kadar bindirme olacağını hesaba kat.`);
     if (curved) warnings.push(curved + ' nesne büyük ölçüde eğri yüzeyli; yalnızca en büyük düz yüzü alındı.');
     if (open) warnings.push(open + ' kapanmayan kenar zinciri atlandı (modelde açık kenar / bozuk ağ olabilir).');
     return { parts, warnings };
