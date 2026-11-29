@@ -1,1 +1,1 @@
-Yeni: "Vektörel çizim kaydet" — o anki görünümü ya da tüm sahneleri ölçekli vektör çizim olarak kaydeder. PDF (SketchUp Pro'nun kendi çıktısı) ya da SVG + DXF (her sürümde; arkada kalan çizgiler ayıklanır, kesit çizgileri kalın ayrı katmanda).
+Güncellemeler artık SketchUp her açıldığında kontrol ediliyor (önceden günde bir kez). Yeni: "Vektörel çizim kaydet" — görünümü ya da sahneleri ölçekli PDF ya da SVG + DXF olarak kaydeder.

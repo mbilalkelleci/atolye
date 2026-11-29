@@ -4,7 +4,7 @@ module EbruAtolye
   module Guncelleme
     SURUM_URL = (EbruAtolye::SITE + 'sketchup/surum.json').freeze
     PAKET_URL = (EbruAtolye::SITE + 'sketchup/ebru_atolye.rbz').freeze
-    GUN = 24 * 60 * 60
+    GUN = 60 * 60 # sessiz denetim en fazla saatte bir (her SketchUp açılışında yakalanır)
 
     def self.yeni_mi?(uzak, yerel)
       (uzak.to_s.split('.').map(&:to_i) <=> yerel.to_s.split('.').map(&:to_i)) == 1
