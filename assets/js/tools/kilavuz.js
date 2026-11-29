@@ -202,6 +202,45 @@
       ['Bazı parçalarda numara yok', 'Parça numara için çok küçük. Numarası yine parça listesinde yazıyor.']
     ]) },
 
+    /* ---------------- DİĞER ARAÇLAR ---------------- */
+    { id: 'olcek', group: 'Diğer araçlar', title: 'Ölçek & Birim Çevirici', html: `
+      ${steps([
+        'Soldan <b>ölçeği</b> seç (1:100, 1:200…). Bütün sayfa bu ölçeğe göre hesaplanır.',
+        '<b>Çevirici</b>: gerçek ölçüyü yaz → maket ölçüsü (mm) çıkar; ya da maket ölçüsünü yaz → gerçek ölçü çıkar.',
+        '<b>Malzeme kalınlıkları</b>: duvarın gerçek kalınlığını yaz (ör. 20 cm); maketde kaç mm olduğunu ve en yakın malzemeyi söyler. Tablo, her malzemenin bu ölçekte gerçekte neye denk geldiğini gösterir.',
+        '<b>Paftaya hangi ölçekte sığar?</b>: çizimin gerçek en ve boyunu (m) ve kâğıdı seç; sığan en büyük standart ölçeği işaretler.'
+      ])}
+      ${tip('Sık kullanılan ölçüler tablosu, kapı, insan, kat yüksekliği gibi öğelerin maketde kaç mm olduğunu gösterir; 0,3 mm altını sadeleştirmen gerektiğini de söyler.')}` },
+    { id: 'planlayici', group: 'Diğer araçlar', title: 'Jüri Planlayıcı', html: `
+      ${steps([
+        '<b>Jüri tarihini ve saatini</b> seç. Üstte geri sayım başlar.',
+        'Hafta içi ve hafta sonu <b>günde kaç saat</b> çalışabileceğini yaz. <b>Yedek pay</b> beklenmedik işler için her günden ayrılır (%15 iyi bir başlangıç).',
+        '<b>İşler</b> listesindeki saatleri kendi tahminine göre düzelt; iş ekle, sil, sırasını değiştir. Saat = o işin kalan süresi.',
+        'Sağda: toplam kalan iş, çalışılabilir süre, <b>"yetişiyor mu?"</b> durumu, <b>bugün yapman gerekenler</b> ve gün gün plan.',
+        'Bir işi bitirince kutusunu işaretle; plan kendini günceller. Kısmen bitirdiysen saatini kalan süreyle değiştir.'
+      ])}
+      ${tip('Kırmızı uyarı çıkarsa günde kaç saat çalışman gerektiğini ve en uzun işleri söyler: o işleri sadeleştirmek ya da yardım almak için iyi bir yer.')}
+      ${warn('Plan bu bilgisayarın tarayıcısında saklanır; başka bir cihazda ayrı plan olur.')}` },
+    { id: 'pafta', group: 'Diğer araçlar', title: 'Pafta Yerleşimi', html: `
+      ${steps([
+        'Render, çizim ve eskiz görsellerini (PNG / JPG / SVG) <b>sürükle</b>. Birden fazla seçebilirsin.',
+        '<b>Kâğıt</b> boyutunu (A0–A4, 50×70, 70×100), yönünü, kenar boşluğunu ve görseller arası boşluğu seç.',
+        '<b>Dizim</b>: "Otomatik satırlar" görsellerin oranını koruyarak satırlara dizer; "Izgara" eşit hücreler yapar (⇔ ile bir görseli iki sütun genişliğinde yap).',
+        'Listedeki ↑ ↓ ile sırayı değiştir: sıra soldan sağa, yukarıdan aşağıdır.',
+        '<b>Başlık bandı</b>nı doldur (proje, öğrenci, ders, ölçek, tarih, pafta no).',
+        '<b>PDF indir</b> (baskı için) ya da <b>PNG indir</b>. A1 ve üstü için 150–200 dpi yeterlidir.'
+      ])}
+      ${warn('Görseller kaydedilmez; sayfayı kapatırsan yeniden eklemen gerekir. Ayarlar ve başlık bandı hatırlanır.')}` },
+    { id: 'maliyet', group: 'Diğer araçlar', title: 'Malzeme & Maliyet', html: `
+      ${steps([
+        'Önce Lazer Kesim Hazırlayıcı\'da modelini hazırla.',
+        'Burada <b>Son lazer işini içe aktar</b>\'a bas: malzeme grupları, plaka sayıları, kesim ve kazıma uzunlukları gelir.',
+        'Malzemelerin <b>birim fiyatlarını</b> yaz (bir kere yazdığın fiyatı aynı malzeme için hatırlar).',
+        '<b>Lazer ücreti</b>: atölyen dakika başı mı plaka başı mı ücret alıyor, seç. Dakika başıysa kesim hızı ve ücret ile süre tahmin edilir.',
+        'Yapıştırıcı, baskı gibi <b>diğer giderleri</b> ekle. Üstte toplam ve dağılım görünür; <b>Özeti kopyala</b> ile mesaj olarak paylaş.'
+      ])}
+      ${tip('Kesim hızını atölyene sor: aynı makinede kartonla MDF arasında hız 2 katı değişebilir.')}` },
+
     /* ---------------- SKETCHUP ---------------- */
     { id: 'sketchup', group: 'SketchUp Eklentisi', title: 'Kurulum (bir kez)', html: `
       ${steps([

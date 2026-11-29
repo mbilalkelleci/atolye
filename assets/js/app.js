@@ -2,12 +2,7 @@
    assets/js/tools/ altına dosya ekle, EA.tools.push({ id, title, desc, icon, status:'ready', mount(el) }) yap,
    index.html'e <script> satırını ekle. */
 (function () {
-  const IDEAS = [
-    { title: 'Ölçek & Birim Çevirici', desc: 'Gerçek ölçüyü maket ölçüsüne, malzeme kalınlığını ölçeğe çevir.' },
-    { title: 'Jüri Planlayıcı', desc: 'Teslime kalan süreyi işlere böl, günlük hedef çıkar.' },
-    { title: 'Pafta Yerleşimi', desc: 'Görselleri ve çizimleri paftaya hızlıca diz.' },
-    { title: 'Malzeme & Maliyet', desc: 'Kaç plaka, ne kadar tutar — kesimden önce bil.' }
-  ];
+  const IDEAS = []; // yeni araç fikirleri buraya ("sırada" olarak görünür)
 
   const app = document.getElementById('app');
   // SketchUp eklentisinin penceresinde açıldıysa sadeleştir

@@ -347,6 +347,19 @@
         else if (maxDim < 5) warnings.unshift(`En büyük parça yalnızca ${fmt(maxDim, 2)} mm — dosya birimi veya ölçek yanlış olabilir.`);
       }
       S.result = { groups, warnings, parts };
+      // Malzeme & Maliyet aracı için son işin özeti
+      try {
+        const ozet = {
+          tarih: new Date().toISOString(), olcek: s.scale, plakaW: s.sheetW, plakaH: s.sheetH,
+          dosyalar: S.files.map(f => f.name),
+          gruplar: groups.filter(g => g.enabled).map(g => ({
+            ad: g.name, harf: g.letter, parca: g.preps.length, plaka: g.sheets.length,
+            kesimM: g.sheets.reduce((a, sh) => a + sh.cutLen, 0) / 1000,
+            kazimaM: g.sheets.reduce((a, sh) => a + sh.geo.eng.reduce((b, e) => b + G.perimeter(e.pts, e.closed), 0), 0) / 1000
+          }))
+        };
+        if (ozet.gruplar.length) localStorage.setItem('ea.lazer.son', JSON.stringify(ozet));
+      } catch (e) { /* yok say */ }
       renderStage();
     }
 
