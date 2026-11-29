@@ -14,32 +14,49 @@
     const tools = EA.tools.filter(t => t.status === 'ready');
     const no = i => String(i + 1).padStart(2, '0');
     const tarih = new Date().toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    // pafta etiketleri (siyah kutular)
+    const ETIKET = { lazer: 'Maket', sketchup: 'Model', olcek: 'Ölçek', planlayici: 'Plan', pafta: 'Sunum', maliyet: 'Bütçe', kilavuz: 'Yardım' };
+    const iso = id => (EA.iso ? EA.iso.preset(id) : '');
     app.innerHTML = `
       <div class="home">
-        <header class="home-head">
-          <div>
+        <div class="board">
+          <header class="b-title">
             <h1>Atölye</h1>
-            <p>Jüri dönemi için küçük araçlar: model hazırlığı, ölçek, iş planı, pafta ve maliyet. Saat yiyen tekrar işler burada kısalır.</p>
-          </div>
-          <div class="home-meta">
-            <span>PAFTA</span><b>Araç listesi</b>
-            <span>ADET</span><b>${String(tools.length).padStart(2, '0')}</b>
-            <span>TARİH</span><b>${tarih}</b>
-          </div>
-        </header>
-        <ol class="register">
-          <li class="register-h" aria-hidden="true"><span>No</span><span>Araç</span><span>Ne yapar</span><span></span></li>
-          ${tools.map((t, i) => `<li><a href="#/${t.id}">
-              <span class="no">${no(i)}</span>
-              <span class="name">${t.title}</span>
-              <span class="desc">${t.desc}</span>
-              <span class="go"><span>Aç</span> →</span>
-            </a></li>`).join('')}
-          ${IDEAS.map((t, i) => `<li><a aria-disabled="true" style="pointer-events:none;opacity:.55">
-              <span class="no">${no(tools.length + i)}</span><span class="name">${t.title}</span><span class="desc">${t.desc}</span><span class="go">sırada</span>
-            </a></li>`).join('')}
-        </ol>
-        <div class="home-foot"><span>Dosyaların bilgisayarından çıkmaz · internet olmadan da çalışır</span><span>Ebru Mimarlık Atölyesi</span></div>
+            <p class="sub">Jüri dönemi için araçlar <span class="muted">/ maket · model · ölçek · plan · sunum · bütçe</span></p>
+            <p class="sub2">Saat yiyen tekrar işler burada kısalır: Rhino ve SketchUp modelinden lazer dosyası, jüriye kalan sürenin planı, baskıya hazır pafta.</p>
+          </header>
+          <aside class="b-info">
+            <span class="tabl"><i>00</i> Künye</span>
+            <dl>
+              <dt>Kullanıcı</dt><dd>Ebru</dd>
+              <dt>İçerik</dt><dd>${String(tools.length).padStart(2, '0')} araç</dd>
+              <dt>Tarih</dt><dd class="mono">${tarih}</dd>
+              <dt>Çalışma</dt><dd>İnternetsiz de çalışır; dosyalar bilgisayardan çıkmaz.</dd>
+            </dl>
+            <span class="tabl">Lejant</span>
+            <div class="legend-mini">
+              <span><i style="background:var(--iso-top)"></i>Yapı</span>
+              <span><i style="background:var(--iso-g-top)"></i>Zemin / taşıyıcı</span>
+              <span><i style="background:var(--accent)"></i>Vurgu</span>
+              <span><i style="background:none;border-style:dashed"></i>Ayrışma izi</span>
+            </div>
+            <p>Bir aracı seç; işini bitir, tasarımına dön.</p>
+          </aside>
+          <figure class="b-hero" aria-hidden="true">
+            <span class="tabl"><i>A</i> Aksonometri</span>
+            ${iso('hero')}
+            <span class="scale"><i></i>0 · 5 · 10 m</span>
+          </figure>
+          ${tools.map((t, i) => `
+            <a class="tile t-${t.id}" href="#/${t.id}">
+              <span class="tabl"><i>${no(i)}</i> ${ETIKET[t.id] || 'Araç'}</span>
+              <h2>${t.title}</h2>
+              <p>${t.desc}</p>
+              ${iso(t.id)}
+              <span class="go"><b>Aç →</b></span>
+            </a>`).join('')}
+        </div>
+        <div class="home-foot"><span>Ebru Mimarlık Atölyesi</span><span>Jüri dönemi araçları · ${tarih}</span></div>
       </div>`;
   }
 

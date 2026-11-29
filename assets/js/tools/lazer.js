@@ -14,7 +14,8 @@
   ];
   const SCALES = [1, 20, 50, 100, 200, 500, 1000];
   const UNITS = [[1, 'mm'], [10, 'cm'], [1000, 'm'], [25.4, 'inç']];
-  const GROUP_COLORS = ['#c8553d', '#2f6f8f', '#7a8b3a', '#8e5c9e', '#c99a2e', '#3f8f7a', '#9e5c5c', '#5c6f9e'];
+  // pafta temasına uygun koyu tonlar (üzerine beyaz yazı okunur)
+  const GROUP_COLORS = ['#0e0e0e', '#6d7a00', '#4a4a48', '#2d4a63', '#6b4a2a', '#3d5a3d', '#5a3d5a', '#7a7a76'];
 
   const DEFAULTS = {
     scale: 100, preset: '600x400', sheetW: 600, sheetH: 400, margin: 5, spacing: 3,
