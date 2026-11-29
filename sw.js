@@ -1,6 +1,6 @@
 /* Servis çalışanı: önce ağdan en yeni sürümü al, internet yoksa kayıtlı kopyayı aç.
    CACHE adı yayinla.ps1 tarafından her yayında otomatik değiştirilir. */
-const CACHE = 'atolye-2026.11.30-0153';
+const CACHE = 'atolye-2026.11.30-0214';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './version.json',
   './assets/style.css',
@@ -9,7 +9,11 @@ const CORE = [
   './assets/js/core/export.js', './assets/js/core/samples.js',
   './assets/js/tools/lazer.js', './assets/js/tools/sketchup.js', './assets/js/tools/olcek.js', './assets/js/tools/planlayici.js',
   './assets/js/tools/pafta.js', './assets/js/tools/maliyet.js', './assets/js/tools/kilavuz.js', './assets/js/app.js',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
+  './assets/fonts/archivo-latin.woff2', './assets/fonts/archivo-latin-ext.woff2',
+  './assets/fonts/plexmono-400-latin.woff2', './assets/fonts/plexmono-400-latin-ext.woff2',
+  './assets/fonts/plexmono-500-latin.woff2', './assets/fonts/plexmono-500-latin-ext.woff2',
+  './assets/fonts/plexmono-600-latin.woff2', './assets/fonts/plexmono-600-latin-ext.woff2'
 ];
 
 self.addEventListener('install', e => {

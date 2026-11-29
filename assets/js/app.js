@@ -12,24 +12,35 @@
   function home() {
     document.title = 'Ebru Mimarlık Atölyesi';
     const tools = EA.tools.filter(t => t.status === 'ready');
+    const no = i => String(i + 1).padStart(2, '0');
+    const tarih = new Date().toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
     app.innerHTML = `
-      <section class="hero">
-        <p class="eyebrow">jüri dönemi asistanı</p>
-        <h1>Detaylarla değil,<br>tasarımla uğraş.</h1>
-        <p class="lead">Tekrarlayan, saat yiyen işleri saniyelere indiren küçük araçlar. Birini seç, işini bitir, tasarımına dön.</p>
-      </section>
-      <section class="tools">
-        ${tools.map(t => `<a class="tool-card" href="#/${t.id}">
-            <span class="ico">${t.icon}</span>
-            <span class="tc-body"><b>${t.title}</b><span>${t.desc}</span></span>
-            <span class="go">Aç →</span>
-          </a>`).join('')}
-        ${IDEAS.map(i => `<div class="tool-card idea" aria-disabled="true">
-            <span class="ico"><svg viewBox="0 0 32 32"><path d="M16 9v14M9 16h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
-            <span class="tc-body"><b>${i.title}</b><span>${i.desc}</span></span>
-            <span class="go soon">sırada</span>
-          </div>`).join('')}
-      </section>`;
+      <div class="home">
+        <header class="home-head">
+          <div>
+            <h1>Atölye</h1>
+            <p>Jüri dönemi için küçük araçlar: model hazırlığı, ölçek, iş planı, pafta ve maliyet. Saat yiyen tekrar işler burada kısalır.</p>
+          </div>
+          <div class="home-meta">
+            <span>PAFTA</span><b>Araç listesi</b>
+            <span>ADET</span><b>${String(tools.length).padStart(2, '0')}</b>
+            <span>TARİH</span><b>${tarih}</b>
+          </div>
+        </header>
+        <ol class="register">
+          <li class="register-h" aria-hidden="true"><span>No</span><span>Araç</span><span>Ne yapar</span><span></span></li>
+          ${tools.map((t, i) => `<li><a href="#/${t.id}">
+              <span class="no">${no(i)}</span>
+              <span class="name">${t.title}</span>
+              <span class="desc">${t.desc}</span>
+              <span class="go"><span>Aç</span> →</span>
+            </a></li>`).join('')}
+          ${IDEAS.map((t, i) => `<li><a aria-disabled="true" style="pointer-events:none;opacity:.55">
+              <span class="no">${no(tools.length + i)}</span><span class="name">${t.title}</span><span class="desc">${t.desc}</span><span class="go">sırada</span>
+            </a></li>`).join('')}
+        </ol>
+        <div class="home-foot"><span>Dosyaların bilgisayarından çıkmaz · internet olmadan da çalışır</span><span>Ebru Mimarlık Atölyesi</span></div>
+      </div>`;
   }
 
   function route() {

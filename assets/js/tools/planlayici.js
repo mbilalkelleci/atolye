@@ -76,7 +76,7 @@
 
   function countdown(dl, now) {
     let ms = dl - now;
-    if (ms <= 0) return 'Jüri zamanı geldi 🍀';
+    if (ms <= 0) return 'Jüri zamanı geldi. Kolay gelsin.';
     const d = Math.floor(ms / 864e5); ms -= d * 864e5;
     const h = Math.floor(ms / 36e5); ms -= h * 36e5;
     const m = Math.floor(ms / 6e4);
@@ -181,7 +181,7 @@
             <div class="day ${d.isToday ? 'is-today' : ''} ${d.isJury ? 'is-jury' : ''}">
               <div class="day-h"><b>${GUNLER[d.date.getDay()]} ${d.date.getDate()} ${AYLAR[d.date.getMonth()]}</b>
                 <span class="muted">${d.isJury ? 'JÜRİ' : f1(d.used) + ' / ' + f1(d.cap) + ' sa'}</span></div>
-              ${d.isJury ? `<div class="jury">🍀 Jüri ${pad(dl.getHours())}:${pad(dl.getMinutes())}</div>` : ''}
+              ${d.isJury ? `<div class="jury">JÜRİ ${pad(dl.getHours())}:${pad(dl.getMinutes())}</div>` : ''}
               <ul>${d.items.map(it => `<li>${esc(it.name)} <span class="muted">${f1(it.h)} sa</span></li>`).join('') || (d.isJury ? '' : '<li class="muted">boş</li>')}</ul>
             </div>`).join('')}</div>
         </section>`;

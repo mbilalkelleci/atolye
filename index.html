@@ -4,26 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ebru Mimarlık Atölyesi</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='5' width='26' height='22' rx='2' fill='%23c8553d'/%3E%3Cpath d='M9 11h6v6H9zM18 11h5v10h-5z' fill='none' stroke='white' stroke-width='1.8'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' fill='%231a1a18'/%3E%3Crect x='8' y='8' width='16' height='16' fill='none' stroke='%23f7f6f2' stroke-width='2'/%3E%3Cpath d='M5 27 27 5' stroke='%23d2321f' stroke-width='2.4'/%3E%3C/svg%3E">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <meta name="theme-color" content="#c8553d">
+  <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#1a1a18">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#/">
-      <span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="22" rx="2" fill="currentColor"/><path d="M9 11h6v6H9zM18 11h5v10h-5z" fill="none" stroke="var(--bg)" stroke-width="1.8"/></svg></span>
-      <span>Ebru Mimarlık Atölyesi</span>
+    <a class="brand" href="#/" aria-label="Ana sayfa">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="9" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 28 28 4" stroke="var(--accent)" stroke-width="2.4"/></svg></span>
+      <span class="brand-name">Ebru<small>MİMARLIK ATÖLYESİ</small></span>
     </a>
     <span class="crumb" data-crumb hidden></span>
     <span class="spacer"></span>
-    <span class="offline">dosyaların bilgisayarından çıkmaz · <span id="appVersion"></span></span>
-    <button class="btn sm" id="installBtn" hidden>Uygulamayı yükle</button>
+    <span class="offline"><span id="appVersion"></span></span>
+    <button class="btn ghost sm" id="installBtn" hidden>Uygulamayı yükle</button>
   </header>
   <div class="update-bar" id="updateBar" hidden>
-    <span>Yeni sürüm hazır ✨</span>
-    <button class="btn sm" id="updateBtn">Şimdi yenile</button>
+    <span>Yeni sürüm hazır</span>
+    <button class="btn sm" id="updateBtn">Yenile</button>
   </div>
   <div id="app"></div>
 
