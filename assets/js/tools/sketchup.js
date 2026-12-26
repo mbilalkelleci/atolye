@@ -11,7 +11,7 @@
     ['vektor', 'Vektörel çizim kaydet', 'Plan, kesit, görünüş ya da o anki açıyı 1:50, 1:100… ölçekli vektör çizim olarak kaydeder: PDF (SketchUp Pro) ya da Illustrator / AutoCAD\'de açılan SVG + DXF. Kesit çizgileri kalın ayrı katmanda.', 'Pafta için çizgi çizim'],
     ['gorsel', 'Sahneleri görsel olarak kaydet', 'Tüm sahneleri (ya da yalnızca jüri sahnelerini) 1920–6000 piksel genişlikte, istersen şeffaf arka planla PNG olarak sırayla kaydeder.', 'Pafta için hazır görseller'],
     ['lazer', 'Lazer kesim dosyası hazırla', 'Kesilecek grupları seç ve bas: Lazer Kesim Hazırlayıcı SketchUp\'ın içinde açılır, parçalar kendiliğinden yüklenir, ayrılır, plakaya dizilir. DXF/SVG dosyalarını SketchUp kaydeder.', 'Her grup = bir parça'],
-    ['model', 'Model üret', 'Yapıyı cümlelerle anlat; yapay zekâ kısa bir tarif yazsın, ölçülü model kurulup çizimine eklensin. Duvarlar, boşluklar, döşemeler, çatı, merdiven ve arazi ayrı gruplar olarak gelir.', 'Anlat → tarif → model']
+    ['model', 'Model üret', 'Yapıyı cümlelerle anlat ve Üret\'e bas: Claude kısa bir tarif yazar, ölçülü model kurulup çizimine eklenir. Duvarlar, boşluklar, döşemeler, çatı, merdiven ve arazi ayrı gruplar olarak gelir.', 'Anlat → tarif → model']
   ];
 
   const GUIDE = { temizle: 'su-temizle', duvar: 'su-duvar', pencere: 'su-bosluk', kapi: 'su-bosluk', sahne: 'su-sahneler', normal: 'su-sahneler', foto: 'su-gorsel', vektor: 'su-vektor', gorsel: 'su-gorsel', lazer: 'su-lazer', model: 'su-model' };

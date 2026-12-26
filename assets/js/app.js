@@ -31,7 +31,7 @@
               <dt>Kullanıcı</dt><dd>Ebru</dd>
               <dt>İçerik</dt><dd>${String(tools.length).padStart(2, '0')} araç</dd>
               <dt>Tarih</dt><dd class="mono">${tarih}</dd>
-              <dt>Çalışma</dt><dd>İnternetsiz de çalışır; dosyalar bilgisayardan çıkmaz.</dd>
+              <dt>Çalışma</dt><dd>İnternetsiz de çalışır. Dosyalar bilgisayardan çıkmaz; yalnızca Model Üretici anlatımını Claude'a gönderir.</dd>
             </dl>
             <span class="tabl">Lejant</span>
             <div class="legend-mini">

@@ -222,20 +222,23 @@
       ${tip('Kırmızı uyarı çıkarsa günde kaç saat çalışman gerektiğini ve en uzun işleri söyler: o işleri sadeleştirmek ya da yardım almak için iyi bir yer.')}
       ${warn('Plan bu bilgisayarın tarayıcısında saklanır; başka bir cihazda ayrı plan olur.')}` },
     { id: 'model', group: 'Diğer araçlar', title: 'Model Üretici', html: `
-      <p>Yapıyı cümlelerle anlatırsın; yapay zekâ (Claude) geometriyi değil, kısa bir <b>tarif</b> yazar: hangi duvar nerede, kaç metre, pencere nerede. Modeli o tariften uygulama kurar. Böylece ölçüler tam, duvarlar kapalı gövde, her öğe ayrı grup olur.</p>
+      <p>Yapıyı cümlelerle anlatırsın, <b>Üret</b>'e basarsın; isteğin Claude'a gider. Claude geometriyi değil, kısa bir <b>tarif</b> yazar: hangi duvar nerede, kaç metre, pencere nerede. Modeli o tariften uygulama kurar. Böylece ölçüler tam, duvarlar kapalı gövde, her öğe ayrı grup olur.</p>
       ${steps([
         '<b>Ne üretelim?</b> kutusuna yapıyı anlat: dış ölçüler, kat sayısı ve yüksekliği, odalar, kapı ve pencerelerin hangi cephede olduğu, çatı biçimi. Ne kadar ölçü verirsen o kadar isabetli olur; vermediklerini makul seçer.',
-        '<b>İstemi kopyala</b>\'ya bas, <b>Claude\'u aç</b> ile açılan sohbete yapıştır (Ctrl+V) ve gönder. Eskizin, plan çizimin ya da fotoğrafın varsa aynı mesaja ekle.',
-        'Claude\'un yanıtını kopyala, <b>Tarif</b> kutusuna yapıştır (ya da <b>Panodan yapıştır</b>). Model birkaç saniyede sağda görünür.',
+        'Eskizin, plan çizimin ya da fotoğrafın varsa <b>＋ Eskiz / plan ekle</b> ile ekle (en fazla 4 görsel; ekran görüntüsünü kutuya Ctrl+V ile de yapıştırabilirsin).',
+        '<b>Üret →</b> düğmesine bas. Claude önce düşünür, sonra tarifi yazar; genellikle yarım dakika ile iki dakika arası sürer. Bitince model sağda görünür. Vazgeçersen <b>Durdur</b>.',
         'Üstteki düğmelerle <b>aksonometri, üst, ön, sağ, plan, kesit</b> görünüşlerine bak. Aksonometri düğmesine yeniden basınca model döner.',
-        'Bir şeyi değiştirmek istersen: 1. kutuya değişikliği yaz ("üst kata balkon ekle", "pencereleri 1,6 m yap"), <b>Yeni model değil: aşağıdaki tarifi değiştir</b> kutusunu işaretle ve istemi yeniden kopyala. Küçük ölçü değişikliklerini tarifteki sayıyı elle değiştirerek de yapabilirsin.',
+        'Bir şeyi değiştirmek istersen: kutuya değişikliği yaz ("üst kata balkon ekle", "pencereleri 1,6 m yap"), <b>Yeni model değil: aşağıdaki tarifi değiştir</b> kutusunu işaretle ve yeniden <b>Üret</b>. Küçük ölçü değişikliklerini <b>Tarif</b> kutusundaki sayıyı elle değiştirerek de yapabilirsin; model anında güncellenir.',
         '<b>Modeli al</b>: SketchUp için DAE, Rhino için OBJ indir; ya da doğrudan <b>Paftaya</b> ve <b>Lazer kesime</b> gönder.'
       ])}
+      ${tip('<b>İlk kullanım:</b> Üret düğmesi bir kez <b>Claude bağlantısı</b> ister (API anahtarı). Anahtar bu bilgisayardaki tarayıcıda saklanır, bir daha sorulmaz. Anahtarı Bilal verir; nasıl alındığı bağlantı penceresinde yazıyor.')}
       ${dl([
         ['SketchUp\'a almak', '<code>File › Import</code> → dosya türü <b>COLLADA (.dae)</b> → dosyayı seç. Model imlece takılı gelir; yerleştirmek için tıkla. Eklenti kuruluysa araç çubuğundaki <b>Model üret</b> düğmesi bu aracı SketchUp\'ın içinde açar ve <b>SketchUp\'a ekle</b> ile dosya indirmeden yerleştirir.'],
         ['Rhino\'ya almak', '<code>File › Import</code> → OBJ dosyasını seç; birim sorulursa <b>metre</b>.'],
         ['Neler üretebilir', 'Kalınlıklı duvarlar (kapı ve pencere boşluklarıyla), döşemeler (merdiven boşluğu gibi deliklerle), serbest planlı kütleler, kutu, silindir, kolon aksları, beşik / kırma / tek eğimli / düz çatı, düz kollu merdiven, basamaklı arazi maketi, kat ve aks çoğaltma.'],
-        ['Uyarılar', 'Tarifte sığmayan bir pencere ya da tanınmayan bir öğe varsa model yine kurulur, sorunlu kısım atlanır ve sarı kutuda yazılır. Kırmızı kutu çıkarsa iletiyi kopyalayıp Claude\'a "bunu düzelt" demen yeterli.']
+        ['Uyarılar', 'Tarifte sığmayan bir pencere ya da tanınmayan bir öğe varsa model yine kurulur, sorunlu kısım atlanır ve sarı kutuda yazılır. Kırmızı kutu çıkarsa içindeki <b>Claude\'a düzelttir</b> düğmesine bas.'],
+        ['Bağlantısız kullanım', 'Anahtar yoksa <b>Bağlantısız kullanım</b> başlığını aç: <b>İstemi kopyala</b>, Claude sohbetine yapıştır, yanıtı <b>Tarif</b> kutusuna yapıştır. Sonuç aynıdır, yalnızca iki yapıştırma adımı eklenir.'],
+        ['Gizlilik ve ücret', 'Üret\'e bastığında anlatımın ve eklediğin görseller Claude\'a (Anthropic) gönderilir; başka hiçbir dosyan gönderilmez. Her üretim, anahtarın bağlı olduğu hesaptan kullanıldığı kadar ücretlendirilir.']
       ])}
       ${tip('İlk denemede <b>Örnek yükle</b> ile hazır tariflerden birine bak: tarifin nasıl göründüğünü ve sayıları değiştirince modelin nasıl değiştiğini görürsün.')}
       ${warn('Bu araç ortogonal ve ölçülü yapılarda güçlüdür: plan, kütle, kat çoğaltma. Serbest eğrisel yüzeyler (kabuk, organik form) tarif biçiminde yoktur; onları Rhino ya da SketchUp\'ta elle modellemen gerekir. Yapay zekâ ölçüleri yanlış okuyabilir; modeli kullanmadan önce plan ve kesit görünüşünden kontrol et.')}` },
@@ -396,8 +399,7 @@
     { id: 'su-model', group: 'SketchUp Eklentisi', title: 'Model üret (yapay zekâ tarifiyle)', html: `
       ${steps([
         'Araç çubuğunda <b>Model üret</b> (küp ve artı simgesi). Model Üretici SketchUp\'ın içinde açılır.',
-        'Yapıyı anlat, <b>İstemi kopyala</b>, <b>Claude\'u aç</b>: tarayıcıda açılan sohbete yapıştır ve gönder.',
-        'Claude\'un yanıtını kopyalayıp pencerenin <b>Tarif</b> kutusuna yapıştır; model önizlemede görünür.',
+        'Yapıyı anlat ve <b>Üret →</b> düğmesine bas; model önizlemede görünür. (SketchUp penceresi Claude bağlantısını ilk seferde ayrıca sorar.)',
         '<b>SketchUp\'a ekle</b>: model çizimine gelir. İmlece takılı geldiyse yerleştirmek istediğin noktaya tıkla (orijine tıklarsan tarifteki koordinatlarla oturur).'
       ])}
       ${tip('Gelen model bir bileşendir; içinde her öğe (duvarlar, döşeme, çatı…) ayrı gruptur. Üzerinde çalışmak için çift tıkla ya da sağ tık › <b>Explode</b>. Ayrıntılar: <a href="#/kilavuz/model" data-k="model">Model Üretici kılavuzu</a>.')}

@@ -491,12 +491,19 @@ HER ÖĞEDE İSTEĞE BAĞLI
 ] }
 \`\`\``;
 
-  function prompt(aciklama, mevcut) {
+  // KURALLAR'dan sonra gelen, yapıya özel kısım (API ile gönderirken KURALLAR sistem istemi olur)
+  function istek(aciklama, mevcut, gorselSayisi) {
     const a = String(aciklama || '').trim();
+    const gorsel = gorselSayisi ? `\n\nMesaja ${gorselSayisi} görsel (eskiz, plan ya da fotoğraf) ekledim: ölçü ve yerleşimi onlardan al; okunamayan ölçüleri makul seç.` : '';
     if (mevcut) {
-      return `${KURALLAR}\n\nŞU ANKİ TARİF\n\`\`\`json\n${mevcut.trim()}\n\`\`\`\n\nİSTENEN DEĞİŞİKLİK\n${a || '(buraya değişikliği yaz)'}\n\nTarifin tamamını, değişiklik uygulanmış hâliyle yeniden yaz.`;
+      return `ŞU ANKİ TARİF\n\`\`\`json\n${String(mevcut).trim()}\n\`\`\`\n\nİSTENEN DEĞİŞİKLİK\n${a || '(buraya değişikliği yaz)'}${gorsel}\n\nTarifin tamamını, değişiklik uygulanmış hâliyle yeniden yaz.`;
     }
-    return `${KURALLAR}\n\nMODELLENECEK YAPI\n${a || '(buraya yapıyı anlat: kat sayısı, ölçüler, odalar, çatı…)'}\n\nMesaja bir eskiz, plan ya da fotoğraf eklediysem ölçü ve yerleşimi ondan al; okunamayan ölçüleri makul seç.`;
+    return `MODELLENECEK YAPI\n${a || '(buraya yapıyı anlat: kat sayısı, ölçüler, odalar, çatı…)'}${gorsel}`;
+  }
+  // Kopyala-yapıştır yolu için tek parça istem
+  function prompt(aciklama, mevcut) {
+    const son = mevcut ? '' : '\n\nMesaja bir eskiz, plan ya da fotoğraf eklediysem ölçü ve yerleşimi ondan al; okunamayan ölçüleri makul seç.';
+    return `${KURALLAR}\n\n${istek(aciklama, mevcut, 0)}${son}`;
   }
 
   const ORNEKLER = [
@@ -535,5 +542,5 @@ HER ÖĞEDE İSTEĞE BAĞLI
     ] }]
   ];
 
-  EA.tarif = { build, parse, prompt, toDAE, toOBJ, ORNEKLER, KURALLAR, _test: { ucgenle, uzat, Ag } };
+  EA.tarif = { build, parse, prompt, istek, toDAE, toOBJ, ORNEKLER, KURALLAR, _test: { ucgenle, uzat, Ag } };
 })();

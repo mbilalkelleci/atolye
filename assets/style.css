@@ -380,6 +380,28 @@ th { color: var(--ink); font: 700 10px var(--sans); letter-spacing: .1em; text-t
 .md-empty b { font-size: 20px; font-stretch: 80%; text-transform: uppercase; color: var(--ink); }
 .md-chips { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; }
 .md-chips b { font-family: var(--mono); background: var(--accent); color: #0e0e0e; padding: 0 5px; margin-right: 3px; }
+.md-imgs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.md-imgs:empty { display: none; }
+.md-img { position: relative; width: 58px; height: 58px; border: 1px solid var(--ink-3); background: #fff; }
+.md-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.md-img button { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; border: 0; background: var(--ink); color: var(--bg); font-size: 13px; line-height: 1; cursor: pointer; padding: 0; }
+.md-img button:hover { background: var(--accent); color: #0e0e0e; }
+.btn.accent { background: var(--accent); color: #0e0e0e; border-color: var(--accent); }
+.btn.accent:hover { filter: brightness(1.08); }
+.btn.accent:disabled { opacity: .45; cursor: default; filter: none; }
+.md-run { display: flex; align-items: center; gap: 9px; margin-top: 10px; font: 500 12px/1.4 var(--mono); }
+.md-spin { width: 12px; height: 12px; border: 2px solid var(--ink-3); border-top-color: var(--accent); border-radius: 50%; animation: md-spin .8s linear infinite; flex: none; }
+@keyframes md-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .md-spin { animation-duration: 2.4s; } }
+.md-manual { margin-top: 10px; font-size: 13px; }
+.md-manual summary { cursor: pointer; color: var(--ink-2); font-size: 12.5px; }
+.md-manual summary:hover { color: var(--ink); }
+.md-key-box { max-width: min(560px, 100%); }
+.md-key-box p { font-size: 14px; line-height: 1.5; }
+.md-key-l { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin-top: 12px; }
+.md-key-l input { display: block; width: 100%; margin-top: 5px; padding: 9px 10px; border: 0; border-bottom: 1px solid var(--ink); background: var(--surface-2); font: 400 13px var(--mono); color: var(--ink); }
+.md-ol { margin: 8px 0 0; padding-left: 20px; font-size: 13.5px; line-height: 1.5; }
+.md-ol li { margin-bottom: 5px; }
 .status ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; }
 .status li { margin-bottom: 3px; }
 
