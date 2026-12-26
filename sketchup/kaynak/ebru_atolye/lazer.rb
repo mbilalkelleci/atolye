@@ -65,7 +65,7 @@ module EbruAtolye
         begin
           yol_model = Sketchup.active_model.path.to_s
           klasor = yol_model.empty? ? '' : File.dirname(yol_model)
-          yol = UI.savepanel('Lazer dosyasını kaydet', klasor, ad)
+          yol = UI.savepanel('Dosyayı kaydet', klasor, ad)
           if yol
             uzanti = File.extname(ad)
             yol += uzanti if File.extname(yol).empty? && !uzanti.empty?

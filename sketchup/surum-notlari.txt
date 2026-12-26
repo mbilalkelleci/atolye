@@ -1,1 +1,1 @@
-Güncellemeler artık SketchUp her açıldığında kontrol ediliyor (önceden günde bir kez). Yeni: "Vektörel çizim kaydet" — görünümü ya da sahneleri ölçekli PDF ya da SVG + DXF olarak kaydeder.
+Yeni: "Model üret" düğmesi. Yapıyı cümlelerle anlat, yapay zekâ tarifini yazsın; ölçülü model kurulup çizimine eklenir. Düğmenin araç çubuğunda görünmesi için SketchUp'ı bir kez kapatıp aç.

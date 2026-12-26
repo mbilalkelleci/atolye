@@ -170,6 +170,7 @@
   EA.tools.push({
     id: 'olcek',
     title: 'Ölçek & Birim Çevirici',
+    kisa: 'Gerçek ölçü ↔ maket ölçüsü, malzeme kalınlıkları.',
     desc: 'Gerçek ölçü ↔ maket ölçüsü, malzeme kalınlıkları, "paftaya hangi ölçekte sığar?" ve sık kullanılan ölçüler.',
     status: 'ready',
     icon: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 21 21 5l6 6-16 16z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 17l2 2M12 14l3 3M15 11l2 2M18 8l3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',

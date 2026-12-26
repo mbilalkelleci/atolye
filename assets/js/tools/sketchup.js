@@ -10,10 +10,11 @@
     ['foto', 'Bu görünümü kaydet', 'Ekranda o an ne görüyorsan (sahne kurmana gerek yok) 1920–6000 piksel, istersen şeffaf arka planlı PNG olarak kaydeder.', 'Perspektif → görsel'],
     ['vektor', 'Vektörel çizim kaydet', 'Plan, kesit, görünüş ya da o anki açıyı 1:50, 1:100… ölçekli vektör çizim olarak kaydeder: PDF (SketchUp Pro) ya da Illustrator / AutoCAD\'de açılan SVG + DXF. Kesit çizgileri kalın ayrı katmanda.', 'Pafta için çizgi çizim'],
     ['gorsel', 'Sahneleri görsel olarak kaydet', 'Tüm sahneleri (ya da yalnızca jüri sahnelerini) 1920–6000 piksel genişlikte, istersen şeffaf arka planla PNG olarak sırayla kaydeder.', 'Pafta için hazır görseller'],
-    ['lazer', 'Lazer kesim dosyası hazırla', 'Kesilecek grupları seç ve bas: Lazer Kesim Hazırlayıcı SketchUp\'ın içinde açılır, parçalar kendiliğinden yüklenir, ayrılır, plakaya dizilir. DXF/SVG dosyalarını SketchUp kaydeder.', 'Her grup = bir parça']
+    ['lazer', 'Lazer kesim dosyası hazırla', 'Kesilecek grupları seç ve bas: Lazer Kesim Hazırlayıcı SketchUp\'ın içinde açılır, parçalar kendiliğinden yüklenir, ayrılır, plakaya dizilir. DXF/SVG dosyalarını SketchUp kaydeder.', 'Her grup = bir parça'],
+    ['model', 'Model üret', 'Yapıyı cümlelerle anlat; yapay zekâ kısa bir tarif yazsın, ölçülü model kurulup çizimine eklensin. Duvarlar, boşluklar, döşemeler, çatı, merdiven ve arazi ayrı gruplar olarak gelir.', 'Anlat → tarif → model']
   ];
 
-  const GUIDE = { temizle: 'su-temizle', duvar: 'su-duvar', pencere: 'su-bosluk', kapi: 'su-bosluk', sahne: 'su-sahneler', normal: 'su-sahneler', foto: 'su-gorsel', vektor: 'su-vektor', gorsel: 'su-gorsel', lazer: 'su-lazer' };
+  const GUIDE = { temizle: 'su-temizle', duvar: 'su-duvar', pencere: 'su-bosluk', kapi: 'su-bosluk', sahne: 'su-sahneler', normal: 'su-sahneler', foto: 'su-gorsel', vektor: 'su-vektor', gorsel: 'su-gorsel', lazer: 'su-lazer', model: 'su-model' };
 
   function mount(root) {
     root.innerHTML = `
@@ -61,6 +62,7 @@
   EA.tools.push({
     id: 'sketchup',
     title: 'SketchUp Eklentisi',
+    kisa: 'Temizlik, duvar örme, jüri sahneleri, vektör çizim: tek tıkla.',
     desc: 'SketchUp\'a araç çubuğu ekler: model temizliği, çizgiden duvar, pencere/kapı boşluğu, jüri sahneleri, lazer aktarımı.',
     status: 'ready',
     icon: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="9" width="22" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 14.3h22M5 19.6h22M12 9v5.3M20 9v5.3M8.5 14.3v5.3M16 14.3v5.3M23.5 14.3v5.3M12 19.6V25M20 19.6V25" stroke="currentColor" stroke-width="1.3"/></svg>',

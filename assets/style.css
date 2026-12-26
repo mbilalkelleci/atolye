@@ -137,12 +137,13 @@ code { font-family: var(--mono); font-size: .88em; background: var(--surface-2);
 .tile.t-lazer h2 { font-size: 40px; }
 .tile.t-lazer .iso { width: 70%; max-height: 64%; }
 .tile.t-lazer p { max-width: 40ch; font-size: 14px; }
-.tile.t-sketchup { grid-column: 7 / 13; }
+.tile.t-sketchup { grid-column: 7 / 10; }
+.tile.t-model { grid-column: 10 / 13; }
 .tile.t-olcek { grid-column: 7 / 10; }
 .tile.t-planlayici { grid-column: 10 / 13; }
 .tile.t-pafta, .tile.t-maliyet, .tile.t-kilavuz { grid-column: span 4; }
-.tile.t-olcek .iso, .tile.t-planlayici .iso { width: 58%; max-height: 46%; }
-.tile.t-olcek p, .tile.t-planlayici p { max-width: 100%; }
+.tile.t-olcek .iso, .tile.t-planlayici .iso, .tile.t-sketchup .iso, .tile.t-model .iso { width: 58%; max-height: 46%; }
+.tile.t-olcek p, .tile.t-planlayici p, .tile.t-sketchup p, .tile.t-model p { max-width: 100%; }
 .home-foot { margin-top: 18px; padding-top: 10px; border-top: 2px solid var(--rule); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font: 400 11px var(--mono); color: var(--ink-3); }
 
 /* iso diyagram renkleri */
@@ -366,6 +367,22 @@ th { color: var(--ink); font: 700 10px var(--sans); letter-spacing: .1em; text-t
 .sheet-wrap { background: var(--surface-2); padding: 20px; display: flex; justify-content: center; }
 .sheet-wrap canvas { outline: 1px solid var(--ink); background: #fff; max-width: 100%; }
 
+/* ---------- Model üretici ---------- */
+.md-ta { width: 100%; min-height: 96px; resize: vertical; padding: 9px 10px; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: var(--surface-2); font-size: 13.5px; line-height: 1.45; display: block; }
+.md-ta.mono { font: 400 11.5px/1.5 var(--mono); white-space: pre; overflow: auto; }
+.md-ta:focus { outline: none; background: var(--surface); box-shadow: inset 0 -2px 0 var(--accent-deep); }
+.md-out { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.md-out .btn { width: 100%; justify-content: center; text-align: center; }
+.md-views .btn.on { background: var(--accent); color: #0e0e0e; border-color: #0e0e0e; }
+.md-stage { min-height: 360px; align-items: center; }
+.md-stage canvas { max-height: calc(100vh - 250px); }
+.md-empty { display: flex; flex-direction: column; gap: 6px; text-align: center; color: var(--ink-2); font-size: 13px; padding: 40px 20px; }
+.md-empty b { font-size: 20px; font-stretch: 80%; text-transform: uppercase; color: var(--ink); }
+.md-chips { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; }
+.md-chips b { font-family: var(--mono); background: var(--accent); color: #0e0e0e; padding: 0 5px; margin-right: 3px; }
+.status ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; }
+.status li { margin-bottom: 3px; }
+
 /* ---------- Maliyet ---------- */
 .edit-tbl input { padding: 5px 7px; font-size: 13px; }
 .edit-tbl td { padding: 4px 6px; }
@@ -469,8 +486,8 @@ kbd { font: 500 .82em var(--mono); padding: 1px 6px; border: 1px solid var(--ink
   .b-hero { order: 1; }
   .b-info { order: 2; grid-column: 1 / -1; grid-row: auto; border-left: 0; border-top: 2px solid var(--rule); padding: 14px 0 0; }
   .tile { order: 3; }
-  .tile.t-lazer, .tile.t-sketchup { grid-column: 1 / -1; grid-row: auto; min-height: 300px; }
-  .tile.t-olcek, .tile.t-planlayici, .tile.t-pafta, .tile.t-maliyet, .tile.t-kilavuz { grid-column: span 6; }
+  .tile.t-lazer { grid-column: 1 / -1; grid-row: auto; min-height: 300px; }
+  .tile.t-sketchup, .tile.t-model, .tile.t-olcek, .tile.t-planlayici, .tile.t-pafta, .tile.t-maliyet, .tile.t-kilavuz { grid-column: span 6; }
 }
 @media (max-width: 900px) {
   .topbar { padding: 0 16px; }
@@ -497,7 +514,7 @@ kbd { font: 500 .82em var(--mono); padding: 1px 6px; border: 1px solid var(--ink
   .sheets { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
-  .tile.t-olcek, .tile.t-planlayici, .tile.t-pafta, .tile.t-maliyet, .tile.t-kilavuz { grid-column: 1 / -1; }
+  .tile.t-sketchup, .tile.t-model, .tile.t-olcek, .tile.t-planlayici, .tile.t-pafta, .tile.t-maliyet, .tile.t-kilavuz { grid-column: 1 / -1; }
   .tile { min-height: 210px; }
   .tile.t-lazer h2 { font-size: 32px; }
   .b-hero { min-height: 240px; }

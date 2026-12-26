@@ -372,6 +372,21 @@
       return { id: uid(), kind: 'model', srcId, name: labelFor(src, view), span: 1, o: { view, style: 'maket', cut: defaultCut(src, view), line: 1 } };
     }
 
+    // 3B model: dört görünüşü kendiliğinden çiz (dosyadan ya da Model Üretici'den gelir)
+    async function addModel(base, meshes, unitMm, label) {
+      const id = uid(), nTri = meshes.reduce((s, m) => s + m.tris.length, 0);
+      label = label || base;
+      const src = sources[id] = { name: base, meshes, unitMm: unitMm || null, yUp: false, scene: null };
+      busy(`${label}: model hazırlanıyor (${nTri.toLocaleString('tr-TR')} üçgen)…`); await tick();
+      src.scene = R.prepare(src.meshes, { yUp: false, unitMm: src.unitMm });
+      for (const v of ['aks-os', 'ust', 'on', 'sag']) {
+        busy(`${label}: ${VIEW_LABEL[v].toLocaleLowerCase('tr-TR')} çiziliyor…`); await tick();
+        const it = newModelItem(id, v);
+        refresh(it); items.push(it);
+        renderList(); renderPreview();
+      }
+    }
+
     async function addCad(file, unitOverride) {
       busy(`${file.name} okunuyor…`); await tick();
       const res = await EA.parsers.parseFile(file);
@@ -379,17 +394,8 @@
       const base = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
       if (!nTri && !res.paths.length) throw new Error('içinde çizgi ya da yüzey bulunamadı');
       const id = uid();
-      if (nTri && nTri >= res.paths.length) {
-        const src = sources[id] = { name: base, meshes: res.meshes, unitMm: unitOverride || res.unitMm || null, yUp: false, scene: null };
-        busy(`${file.name}: model hazırlanıyor (${nTri.toLocaleString('tr-TR')} üçgen)…`); await tick();
-        src.scene = R.prepare(src.meshes, { yUp: false, unitMm: src.unitMm });
-        for (const v of ['aks-os', 'ust', 'on', 'sag']) {
-          busy(`${file.name}: ${VIEW_LABEL[v].toLocaleLowerCase('tr-TR')} çiziliyor…`); await tick();
-          const it = newModelItem(id, v);
-          refresh(it); items.push(it);
-          renderList(); renderPreview();
-        }
-      } else {
+      if (nTri && nTri >= res.paths.length) await addModel(base, res.meshes, unitOverride || res.unitMm || null, file.name);
+      else {
         const layers = Array.from(new Set(res.paths.map(p => p.layer || '0')));
         sources[id] = { name: base, paths: res.paths.map(p => Object.assign({}, p, { layer: p.layer || '0' })), layers, unitMm: res.unitMm || null };
         const it = { id: uid(), kind: 'dxf', srcId: id, name: base, span: 1, o: { line: 1, hidden: {} } };
@@ -600,6 +606,11 @@
     const onResize = () => renderPreview();
     window.addEventListener('resize', onResize);
     all();
+    if (EA.handoff && EA.handoff.pafta) { // Model Üretici'den gönderilen model
+      const h = EA.handoff.pafta; EA.handoff.pafta = null;
+      working = true;
+      addModel(h.name, h.meshes, h.unitMm).catch(e => { console.error(e); alert(e.message); }).then(() => { working = false; busy(''); renderList(); renderPreview(); });
+    }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (root.isConnected) renderPreview(); });
     return () => {
       window.removeEventListener('resize', onResize);

@@ -547,6 +547,7 @@
     syncInputs();
     renderStage();
     if (window.sketchup && typeof window.sketchup.ebruHazir === 'function') window.sketchup.ebruHazir();
+    if (EA.handoff && EA.handoff.lazer) { const h = EA.handoff.lazer; EA.handoff.lazer = null; EA.lazerApi.addText(h.name, h.text); } // Model Üretici'den
     return () => { clearTimeout(timer); delete EA.lazerApi; };
   }
 

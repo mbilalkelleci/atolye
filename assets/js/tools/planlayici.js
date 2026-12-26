@@ -224,6 +224,7 @@
   EA.tools.push({
     id: 'planlayici',
     title: 'Jüri Planlayıcı',
+    kisa: 'Jüriye kalan süreyi işlere böler, gün gün planlar.',
     desc: 'Jüriye kalan süreyi işlere böler: gün gün plan, bugünün hedefi ve "yetişir mi?" uyarısı.',
     status: 'ready',
     icon: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="7" width="22" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 13h22M11 4v6M21 4v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="m11 20 3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',

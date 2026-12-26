@@ -221,6 +221,24 @@
       ])}
       ${tip('Kırmızı uyarı çıkarsa günde kaç saat çalışman gerektiğini ve en uzun işleri söyler: o işleri sadeleştirmek ya da yardım almak için iyi bir yer.')}
       ${warn('Plan bu bilgisayarın tarayıcısında saklanır; başka bir cihazda ayrı plan olur.')}` },
+    { id: 'model', group: 'Diğer araçlar', title: 'Model Üretici', html: `
+      <p>Yapıyı cümlelerle anlatırsın; yapay zekâ (Claude) geometriyi değil, kısa bir <b>tarif</b> yazar: hangi duvar nerede, kaç metre, pencere nerede. Modeli o tariften uygulama kurar. Böylece ölçüler tam, duvarlar kapalı gövde, her öğe ayrı grup olur.</p>
+      ${steps([
+        '<b>Ne üretelim?</b> kutusuna yapıyı anlat: dış ölçüler, kat sayısı ve yüksekliği, odalar, kapı ve pencerelerin hangi cephede olduğu, çatı biçimi. Ne kadar ölçü verirsen o kadar isabetli olur; vermediklerini makul seçer.',
+        '<b>İstemi kopyala</b>\'ya bas, <b>Claude\'u aç</b> ile açılan sohbete yapıştır (Ctrl+V) ve gönder. Eskizin, plan çizimin ya da fotoğrafın varsa aynı mesaja ekle.',
+        'Claude\'un yanıtını kopyala, <b>Tarif</b> kutusuna yapıştır (ya da <b>Panodan yapıştır</b>). Model birkaç saniyede sağda görünür.',
+        'Üstteki düğmelerle <b>aksonometri, üst, ön, sağ, plan, kesit</b> görünüşlerine bak. Aksonometri düğmesine yeniden basınca model döner.',
+        'Bir şeyi değiştirmek istersen: 1. kutuya değişikliği yaz ("üst kata balkon ekle", "pencereleri 1,6 m yap"), <b>Yeni model değil: aşağıdaki tarifi değiştir</b> kutusunu işaretle ve istemi yeniden kopyala. Küçük ölçü değişikliklerini tarifteki sayıyı elle değiştirerek de yapabilirsin.',
+        '<b>Modeli al</b>: SketchUp için DAE, Rhino için OBJ indir; ya da doğrudan <b>Paftaya</b> ve <b>Lazer kesime</b> gönder.'
+      ])}
+      ${dl([
+        ['SketchUp\'a almak', '<code>File › Import</code> → dosya türü <b>COLLADA (.dae)</b> → dosyayı seç. Model imlece takılı gelir; yerleştirmek için tıkla. Eklenti kuruluysa araç çubuğundaki <b>Model üret</b> düğmesi bu aracı SketchUp\'ın içinde açar ve <b>SketchUp\'a ekle</b> ile dosya indirmeden yerleştirir.'],
+        ['Rhino\'ya almak', '<code>File › Import</code> → OBJ dosyasını seç; birim sorulursa <b>metre</b>.'],
+        ['Neler üretebilir', 'Kalınlıklı duvarlar (kapı ve pencere boşluklarıyla), döşemeler (merdiven boşluğu gibi deliklerle), serbest planlı kütleler, kutu, silindir, kolon aksları, beşik / kırma / tek eğimli / düz çatı, düz kollu merdiven, basamaklı arazi maketi, kat ve aks çoğaltma.'],
+        ['Uyarılar', 'Tarifte sığmayan bir pencere ya da tanınmayan bir öğe varsa model yine kurulur, sorunlu kısım atlanır ve sarı kutuda yazılır. Kırmızı kutu çıkarsa iletiyi kopyalayıp Claude\'a "bunu düzelt" demen yeterli.']
+      ])}
+      ${tip('İlk denemede <b>Örnek yükle</b> ile hazır tariflerden birine bak: tarifin nasıl göründüğünü ve sayıları değiştirince modelin nasıl değiştiğini görürsün.')}
+      ${warn('Bu araç ortogonal ve ölçülü yapılarda güçlüdür: plan, kütle, kat çoğaltma. Serbest eğrisel yüzeyler (kabuk, organik form) tarif biçiminde yoktur; onları Rhino ya da SketchUp\'ta elle modellemen gerekir. Yapay zekâ ölçüleri yanlış okuyabilir; modeli kullanmadan önce plan ve kesit görünüşünden kontrol et.')}` },
     { id: 'pafta', group: 'Diğer araçlar', title: 'Pafta Yerleşimi', html: `
       <p>Elindekileri bırak, pafta çıksın: 3B modelinden aksonometri, vaziyet, cephe, plan ve kesit kendiliğinden çizilir; DXF çizimlerin ve ekran görüntülerin yanlarına dizilir.</p>
       ${steps([
@@ -375,6 +393,15 @@
       ${tip('Gruplamana gerek yok: birbirine yapışık duvar ve döşemeler otomatik ayrılır, dolu kütleler katmanlara dilimlenir.')}
       ${tip('Pencere açılamazsa (internet yoksa) eklenti parçaları <b>OBJ dosyası</b> olarak kaydetmeyi önerir. O dosyayı uygulamadaki Lazer aracına sürüklemen yeterli. Aynı şeyi her zaman <code>Extensions › Ebru Atölye › Lazer için OBJ dosyası kaydet</code> ile de yapabilirsin.')}` },
 
+    { id: 'su-model', group: 'SketchUp Eklentisi', title: 'Model üret (yapay zekâ tarifiyle)', html: `
+      ${steps([
+        'Araç çubuğunda <b>Model üret</b> (küp ve artı simgesi). Model Üretici SketchUp\'ın içinde açılır.',
+        'Yapıyı anlat, <b>İstemi kopyala</b>, <b>Claude\'u aç</b>: tarayıcıda açılan sohbete yapıştır ve gönder.',
+        'Claude\'un yanıtını kopyalayıp pencerenin <b>Tarif</b> kutusuna yapıştır; model önizlemede görünür.',
+        '<b>SketchUp\'a ekle</b>: model çizimine gelir. İmlece takılı geldiyse yerleştirmek istediğin noktaya tıkla (orijine tıklarsan tarifteki koordinatlarla oturur).'
+      ])}
+      ${tip('Gelen model bir bileşendir; içinde her öğe (duvarlar, döşeme, çatı…) ayrı gruptur. Üzerinde çalışmak için çift tıkla ya da sağ tık › <b>Explode</b>. Ayrıntılar: <a href="#/kilavuz/model" data-k="model">Model Üretici kılavuzu</a>.')}
+      ${warn('Düğme araç çubuğunda yoksa eklenti eski sürümdedir: <b>Extensions › Ebru Atölye › Güncellemeleri denetle</b> de, sonra SketchUp\'ı kapatıp aç. Pencere açılamazsa (internet engeli) aracı tarayıcıda açmayı önerir; oradan DAE indirip <code>File › Import</code> ile ekleyebilirsin.')}` },
     { id: 'su-sorunlar', group: 'SketchUp Eklentisi', title: 'Sık karşılaşılan sorunlar', html: faq([
       ['Sahnelere baktıktan sonra model kesik kaldı (duvarlar kısa)', 'Araç çubuğunda <b>Normal görünüme dön</b>\'e bas ya da <b>Jüri - Perspektif</b> sekmesine tıkla. Eklentinin eski bir sürümünde kurulmuş sahnelerse: <b>Jüri sahnelerini kaldır</b>, sonra <b>Jüri sahnelerini kur</b> ile yeniden kur.'],
       ['Araç çubuğu görünmüyor', '<code>Extensions › Ebru Atölye › Araç çubuğunu göster</code> ya da <code>View › Toolbars</code> menüsünden <b>Ebru Atölye</b>\'yi işaretle. Orada da yoksa <code>Window › Extension Manager</code>\'da eklentinin açık olduğunu kontrol et.'],
