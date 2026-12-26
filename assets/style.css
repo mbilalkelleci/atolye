@@ -402,6 +402,15 @@ th { color: var(--ink); font: 700 10px var(--sans); letter-spacing: .1em; text-t
 .md-key-l input { display: block; width: 100%; margin-top: 5px; padding: 9px 10px; border: 0; border-bottom: 1px solid var(--ink); background: var(--surface-2); font: 400 13px var(--mono); color: var(--ink); }
 .md-ol { margin: 8px 0 0; padding-left: 20px; font-size: 13.5px; line-height: 1.5; }
 .md-ol li { margin-bottom: 5px; }
+.pf-chat { max-height: 190px; overflow: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.pf-chat:empty { display: none; }
+.pf-msg { font-size: 12.5px; line-height: 1.45; padding: 6px 9px; background: var(--surface-2); border-left: 3px solid var(--ink-3); }
+.pf-msg b { display: block; font: 600 10px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.pf-msg.claude { border-left-color: var(--accent); }
+.pf-msg.bilgi { background: transparent; border-left-style: dashed; color: var(--ink-2); padding: 2px 9px; }
+.pf-text-ed { display: grid; gap: 12px; max-width: 560px; }
+.pf-text-ed label { display: block; font-size: 12px; color: var(--ink-2); }
+.pf-text-ed input, .pf-text-ed select, .pf-text-ed textarea { margin-top: 4px; }
 .status ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; }
 .status li { margin-bottom: 3px; }
 

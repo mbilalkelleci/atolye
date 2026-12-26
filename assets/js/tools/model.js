@@ -90,8 +90,7 @@
         <div id="mdChips" class="md-chips"></div>
         <p class="hint" id="mdViewHint"></p>
       </main>
-    </div>
-    <div class="modal" id="mdModal" hidden><div class="modal-box md-key-box"><button class="modal-x" aria-label="Kapat">×</button><div class="modal-body"></div></div></div>`;
+    </div>`;
     const $ = id => root.querySelector('#' + id);
 
     function toast(msg, bad) {
@@ -182,54 +181,7 @@
       }
       gorselYaz();
     }
-    const modal = $('mdModal');
-    function anahtarPenceresi(sonra) {
-      const body = modal.querySelector('.modal-body');
-      body.innerHTML = `
-        <h3>Claude bağlantısı</h3>
-        <p>Üret düğmesinin isteği Claude'a kendiliğinden gönderebilmesi için bu bilgisayara bir kez <b>Claude API anahtarı</b> girilir. Anahtar yalnızca bu tarayıcıda saklanır.</p>
-        <label class="md-key-l">API anahtarı
-          <input type="password" id="mdKey" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
-        </label>
-        <div id="mdKeyMsg"></div>
-        <div class="row gap-s wrap" style="margin-top:12px">
-          <button class="btn" id="mdKeySave">Bağla</button>
-          ${C.bagli() ? '<button class="btn ghost" id="mdKeyDel">Bağlantıyı kaldır</button>' : ''}
-          <button class="btn ghost" id="mdKeyNo">Vazgeç</button>
-        </div>
-        <details class="md-manual" style="margin-top:16px"${C.bagli() ? '' : ' open'}>
-          <summary>Anahtar nereden alınır?</summary>
-          <ol class="md-ol">
-            <li><a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a> adresinde Claude Console hesabına gir (claude.ai üyeliğinden ayrı bir hesaptır).</li>
-            <li><b>Billing</b> bölümünden kredi yükle (Max, Ultra ve Team üyelikleri aylık API kredisi içerir; claude.ai › Ayarlar › Faturalandırma'dan talep edilir).</li>
-            <li><b>API keys › Create key</b> ile anahtar oluştur, kopyala ve yukarıdaki kutuya yapıştır.</li>
-          </ol>
-          <p class="hint">Her model üretimi kullanılan kadar ücretlendirilir (genellikle birkaç sent). Console'da aylık harcama sınırı koymak iyi olur.</p>
-        </details>`;
-      const q = id => body.querySelector('#' + id);
-      const kapat = () => { modal.hidden = true; body.innerHTML = ''; };
-      modal.querySelector('.modal-x').onclick = kapat;
-      q('mdKeyNo').onclick = kapat;
-      if (q('mdKeyDel')) q('mdKeyDel').onclick = () => { C.anahtarYaz(''); baglantiYaz(); kapat(); toast('Claude bağlantısı kaldırıldı.'); };
-      q('mdKeySave').onclick = async () => {
-        const k = q('mdKey').value.trim();
-        const m = q('mdKeyMsg');
-        if (!k || /\s/.test(k)) { m.innerHTML = '<div class="status bad">Anahtarı boşluksuz, tek parça yapıştır.</div>'; return; }
-        q('mdKeySave').disabled = true;
-        m.innerHTML = '<div class="status">Anahtar sınanıyor…</div>';
-        try {
-          await C.sina(k);
-          C.anahtarYaz(k); baglantiYaz(); kapat(); toast('Claude bağlandı.');
-          if (sonra) sonra();
-        } catch (e) {
-          if (!(e instanceof C.Hata)) throw e;
-          m.innerHTML = `<div class="status bad">${esc(e.message).replace(/\n/g, '<br>')}</div>`;
-          if (q('mdKeySave')) q('mdKeySave').disabled = false;
-        }
-      };
-      modal.hidden = false;
-      q('mdKey').focus();
-    }
+    const anahtarPenceresi = sonra => C.baglantiPenceresi(sonra, baglantiYaz);
     function calisma(acik, yazi) {
       calisiyor = acik;
       $('mdGo').disabled = acik; $('mdStop').hidden = !acik; $('mdRun').hidden = !acik;

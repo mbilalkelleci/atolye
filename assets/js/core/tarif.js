@@ -542,5 +542,5 @@ HER ÖĞEDE İSTEĞE BAĞLI
     ] }]
   ];
 
-  EA.tarif = { build, parse, prompt, istek, toDAE, toOBJ, ORNEKLER, KURALLAR, _test: { ucgenle, uzat, Ag } };
+  EA.tarif = { Hata, build, parse, prompt, istek, toDAE, toOBJ, ORNEKLER, KURALLAR, _test: { ucgenle, uzat, Ag } };
 })();

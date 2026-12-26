@@ -254,13 +254,28 @@
         '<b>Kâğıt</b> boyutunu ve yönünü, <b>Dizim</b>i seç, <b>başlık bandı</b>nı doldur.',
         '<b>PDF indir</b> (baskı için) ya da <b>PNG indir</b>. A1 ve üstü için 150–200 dpi yeterlidir.'
       ])}
+      <h4>Claude ile dizmek</h4>
+      <p>Paftayı elle ayarlamak yerine nasıl olmasını istediğini yazabilirsin; Claude görsellere bakar ve paftayı kendisi kurar.</p>
+      ${steps([
+        'Önce malzemeleri ekle (model, çizim, görsel). Claude yalnızca paftadaki görselleri ve modelleri kullanır.',
+        '<b>Claude ile diz</b> kutusuna isteğini yaz. Örnek: <i>"Dikey A1 olsun. Aksonometri üstte büyük, altında plan ve iki kesit çizgi stilinde, cepheler en altta yan yana. Başlık: Yamaç Ev."</i>',
+        '<b>Diz →</b> düğmesine bas (Ctrl+Enter de olur). Yarım dakika ile bir dakika arasında pafta yeniden kurulur; Claude ne yaptığını kutunun üstüne yazar.',
+        'Beğenmediğin yeri söyle, yeniden düzenlesin: <i>"kesitleri büyüt"</i>, <i>"başlığı sağ üste al"</i>, <i>"render\'ı çıkar"</i>, <i>"konsept metni ekle: ..."</i>. Önceki konuşmayı hatırlar.',
+        'Sonuç kötüleştiyse <b>Geri al</b> bir önceki dizime döner. İnce ayarı her zaman elle yapabilirsin (⚙, etiketler, kâğıt).'
+      ])}
+      ${dl([
+        ['Neler yapabilir', 'Kâğıt boyutu ve yönünü seçer, görselleri istediğin yere ve büyüklüğe yerleştirir, modelden <b>yeni görünüş</b> ekler (plan, kesit, cephe, başka köşeden aksonometri), stili ve etiketleri değiştirir, <b>başlık ve kısa metin kutusu</b> yazar, başlık bandını doldurur.'],
+        ['Metin kutusu', 'Claude\'un yazdığı başlık ve metinler listede <b>T</b> simgesiyle görünür; ⚙ ile düzeltebilirsin. <b>＋ Metin kutusu ekle</b> ile kendin de ekleyebilirsin (yeri için Claude\'a "metni sol alta koy" de).'],
+        ['Sonradan görsel eklersen', 'Claude diziminden sonra eklenen görselin yeri belli olmadığı için pafta geçici olarak Sunum dizimine döner. Claude\'a "yeni görseli de yerleştir" yazman yeter.'],
+        ['Gizlilik ve ücret', 'Diz\'e bastığında isteğin, paftadaki görsellerin <b>küçültülmüş birer kopyası</b> ve etiketler Claude\'a (Anthropic) gönderilir; model ve çizim dosyalarının kendisi gönderilmez. Bağlantı Model Üretici ile ortaktır (aynı anahtar); her istek kullanıldığı kadar ücretlendirilir.']
+      ])}
       ${dl([
         ['Maket stili', 'Beyaz maket görünümü: gri tonlar, yere ve yüzeylere düşen gölge, görünen kenar çizgileri.'],
         ['Çizgi + gölge', 'Beyaz yüzeyler, yalnız gölgeler gri. Sade teknik anlatım için.'],
         ['Yalnız çizgi', 'Gizli çizgileri ayıklanmış çizgi çizim. Üzerine elle ya da Photoshop\'ta işlemek için uygun.'],
         ['Plan ve kesit', 'Kesilen duvar ve döşemeler <b>siyah dolgu</b> olur; kalınlığı olmayan tek yüzeyler kalın çizgi olarak çıkar. Plan ilk açıldığında kesme yüksekliği pencerelerden geçecek şekilde seçilir; sürgüyle değiştirebilirsin.'],
         ['Ölçek çubuğu', 'Üst görünüş, cephe, plan ve kesitlerin altına kendiliğinden gelir (DAE dosyası birimini taşır). Yanlışsa ya da çıkmıyorsa ⚙ penceresinde <b>Model birimi</b>ni seç.'],
-        ['Dizim', '"Sunum" ilk görseli büyük, kalanları yanına ya da altına dizer. "Otomatik satırlar" hepsini oranını koruyarak satırlara dizer. "Izgara" eşit hücreler yapar (⇔ ile bir görseli iki sütun genişliğinde yap).']
+        ['Dizim', '"Claude dizimi" Claude\'un kurduğu yerleşimdir (yalnız Claude ile dizdikten sonra görünür). "Sunum" ilk görseli büyük, kalanları yanına ya da altına dizer. "Otomatik satırlar" hepsini oranını koruyarak satırlara dizer. "Izgara" eşit hücreler yapar (⇔ ile bir görseli iki sütun genişliğinde yap).']
       ])}
       ${tip('Model yan yatmış çıkarsa (bazı OBJ ve STL dosyalarında olur) ⚙ penceresinde <b>Dik eksen</b>i "Y yukarı" yap. DXF çizimde istemediğin katmanları ⚙ penceresinden kapatabilirsin.')}
       ${warn('Görünüşler modelin biçiminden çizilir: malzeme renkleri ve dokular gelmez, her şey beyaz maket gibidir. DXF içindeki yazılar ve taramalar da çizilmez. Dosyalar kaydedilmez; sayfayı kapatırsan yeniden eklemen gerekir (ayarlar ve başlık bandı hatırlanır).')}` },

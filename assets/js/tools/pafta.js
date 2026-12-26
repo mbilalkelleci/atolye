@@ -123,12 +123,162 @@
     return best || rowsLayout(items, box, g);
   }
 
+  // Claude dizimi: içerik alanı sütun × satır hücreye bölünür, her öğe kendi "kutu"suna oturur
+  function ozelLayout(items, box, g, iz) {
+    const cw = (box.w - g * (iz.sutun - 1)) / iz.sutun, ch = (box.h - g * (iz.satir - 1)) / iz.satir;
+    return items.map(it => {
+      const [c, r, w, h] = it.kutu;
+      return { x: box.x + c * (cw + g), y: box.y + r * (ch + g), w: w * cw + (w - 1) * g, h: h * ch + (h - 1) * g };
+    });
+  }
+  const ozelGecerli = (S, items) => S.mode === 'ozel' && S.izgara && items.length > 0 && items.every(it => it.kutu);
+
   function layout(S, items, box) {
     if (!items.length) return [];
+    if (ozelGecerli(S, items)) return ozelLayout(items, box, S.gap, S.izgara);
     if (S.mode === 'grid') return gridLayout(items, box, S.gap, S.cols);
-    if (S.mode === 'sunum') return sunumLayout(items, box, S.gap);
-    return rowsLayout(items, box, S.gap);
+    if (S.mode === 'rows') return rowsLayout(items, box, S.gap);
+    // 'sunum' ve kutusu eksik kalan 'ozel': büyük yer ilk görselindir, metin kutusunun değil
+    const h = items.findIndex(it => it.kind !== 'text');
+    if (h <= 0) return sunumLayout(items, box, S.gap);
+    const sira = [h].concat(items.map((_, i) => i).filter(i => i !== h));
+    const r = sunumLayout(sira.map(i => items[i]), box, S.gap), out = [];
+    sira.forEach((i, n) => { out[i] = r[n]; });
+    return out;
   }
+
+  // "kutu": [sütun, satır, genişlik, yükseklik] → ızgaraya sığan tam sayılar ya da null
+  function kutuOku(v, iz) {
+    if (!Array.isArray(v) || v.length !== 4) return null;
+    const n = v.map(x => (typeof x === 'string' ? parseFloat(x) : x));
+    if (n.some(x => typeof x !== 'number' || !isFinite(x))) return null;
+    let [c, r, w, h] = n.map(Math.round);
+    c = Math.max(0, Math.min(iz.sutun - 1, c)); r = Math.max(0, Math.min(iz.satir - 1, r));
+    w = Math.max(1, Math.min(iz.sutun - c, w)); h = Math.max(1, Math.min(iz.satir - r, h));
+    return [c, r, w, h];
+  }
+  const kesisir = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+
+  /* ---------- metin kutusu ---------- */
+  const BOYUT = { kucuk: 0.8, orta: 1, buyuk: 1.6 };
+  function wrapLines(ctx, text, maxW) {
+    const out = [];
+    for (const par of String(text || '').split(/\n/)) {
+      let line = '';
+      for (const word of par.split(/\s+/).filter(Boolean)) {
+        const t = line ? line + ' ' + word : word;
+        if (line && ctx.measureText(t).width > maxW) { out.push(line); line = word; } else line = t;
+      }
+      out.push(line);
+    }
+    return out;
+  }
+  function drawText(ctx, it, r, k, PW, PH) {
+    const base = Math.max(PW, PH) / 170 * (BOYUT[it.boyut] || 1); // gövde yazısı yüksekliği (mm)
+    const W = r.w * k, H = r.h * k, x = r.x * k, y = r.y * k;
+    const head = String(it.name || '').toLocaleUpperCase('tr-TR'), body = String(it.metin || '');
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, W, H); ctx.clip();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    // yalnız başlık varsa pafta başlığıdır: kutuyu dolduracak kadar büyür (üst sınırla); metin varsa başlık metne göre boyutlanır
+    for (let scale = 1, n = 0; n < 14; n++, scale *= 0.87) { // sığmazsa yazıyı kademe kademe küçült
+      const fb = base * scale * k, fh = body ? fb * 1.7 : Math.min(fb * 5, H * 0.8);
+      const hFont = `700 ${fh}px Archivo, system-ui, sans-serif`, bFont = `400 ${fb}px Archivo, system-ui, sans-serif`;
+      ctx.font = hFont; const hl = head ? wrapLines(ctx, head, W) : [];
+      ctx.font = bFont; const bl = body ? wrapLines(ctx, body, W) : [];
+      const total = hl.length * fh * 1.12 + (hl.length && bl.length ? fb * 0.7 : 0) + bl.length * fb * 1.42;
+      ctx.font = hFont;
+      const tasan = hl.some(l => ctx.measureText(l).width > W); // tek sözcük kutudan geniş
+      if ((total > H || tasan) && n < 13) continue;
+      let yy = y;
+      ctx.fillStyle = '#0e0e0e';
+      for (const l of hl) { ctx.fillText(l, x, yy, W); yy += fh * 1.12; }
+      if (hl.length && bl.length) yy += fb * 0.7;
+      ctx.fillStyle = '#2b2b2b'; ctx.font = bFont;
+      for (const l of bl) { ctx.fillText(l, x, yy, W); yy += fb * 1.42; }
+      break;
+    }
+    ctx.restore();
+    ctx.textBaseline = 'alphabetic';
+  }
+  // otomatik dizimlerde metin kutusunun kaplayacağı oran: yalnız başlık ince şerit, metinli kutu daha yüksek
+  function textSize(it) { it.w = 1000; it.h = String(it.metin || '').trim() ? 420 : 170; }
+  function textThumb(it) {
+    const t = document.createElement('canvas');
+    t.width = 132; t.height = 96;
+    const x = t.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 132, 96);
+    x.fillStyle = '#0e0e0e'; x.font = '700 64px Archivo, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('T', 66, 52);
+    return t.toDataURL('image/png');
+  }
+
+  /* ---------- Claude için pafta kuralları ---------- */
+  const PAFTA_KURALLARI = `Sen bir mimari sunum paftası tasarımcısısın. Bir mimarlık öğrencisinin elindeki malzemeyi (modelden görünüşler, çizimler, görseller) jüri paftasına yerleştiriyorsun. Yanıtını bir program okuyup paftayı kendisi kuracak; o yüzden aşağıdaki biçime harfiyen uy.
+
+ÇIKTI KURALLARI
+- Yalnızca tek bir \`\`\`json kod bloğu ver; öncesinde ya da sonrasında başka yazı yazma. Kullanıcıya söyleyeceğini "not" alanına yaz.
+- Geçerli JSON olsun: yorum yok, sondaki virgül yok.
+
+SANA VERİLENLER
+- Öğelerin küçük görüntüleri (her görüntüden önce hangi "id" olduğu yazar).
+- PAFTA DURUMU: kâğıt, künye, şu anki öğeler (id, tür, etiket, "oran" = genişlik / yükseklik, varsa şu anki "kutu") ve "kaynaklar" (3B modeller: hangi görünüşlerin üretilebileceği ve yaklaşık oranları).
+- Varsa önceki konuşma ve kullanıcının yeni isteği.
+
+PAFTA TARİFİ
+{
+  "not": "kullanıcıya 1-3 cümle: ne yaptın; varsa bir öneri ya da soru",
+  "kagit": { "boyut": "A0|A1|A2|A3|A4|50×70|70×100", "yon": "yatay|dikey", "kenar": mm, "ara": mm, "cerceve": true|false },
+  "kunye": { "goster": true|false, "proje": "", "ogrenci": "", "ders": "", "olcek": "", "tarih": "", "no": "" },
+  "etiketler": true|false,
+  "izgara": { "sutun": S, "satir": R },
+  "ogeler": [ … ]
+}
+"kagit", "kunye" ve "etiketler" isteğe bağlıdır: yazmadığın alan olduğu gibi kalır. "izgara" ve "ogeler" zorunludur.
+
+IZGARA VE KUTULAR
+- İçerik alanı (kenar boşlukları ve künye bandı dışında kalan kısım) S sütun × R satır eşit hücreye bölünür. 12 × 8 çoğu pafta için iyidir; ince ayar gerekirse 24 × 16 kullan.
+- Her öğenin "kutu": [sutun, satir, genislik, yukseklik] değeri hücre cinsinden tam sayıdır; sol üst hücre [0, 0]. sutun + genislik ≤ S, satir + yukseklik ≤ R.
+- Kutular üst üste binmemeli.
+- Hücreler arasındaki boşluk ("ara") ve görselin üstündeki küçük etiket şeridi kendiliğinden hesaba katılır; oran hesabında ikisini de yok sayabilirsin.
+- Görsel, kutusuna oranı bozulmadan sığdırılır. Kutunun oranını öğenin "oran"ına yakın seç, yoksa kutuda boşluk kalır. Kutunun oranı = (genislik × hücre genişliği) / (yukseklik × hücre yüksekliği); hücre boyutunu PAFTA DURUMU'ndaki "icerik_alani_mm" değerini S ve R'ye bölerek bul.
+- Kâğıdı değiştirirsen içerik alanını yeniden hesapla: kâğıt boyutları (mm) A0 841×1189, A1 594×841, A2 420×594, A3 297×420, A4 210×297, 50×70 = 500×700, 70×100 = 700×1000. İçerik alanı = kâğıt − 2 × kenar; künye bandı gösteriliyorsa yükseklikten 28 + ara mm daha düş.
+
+ÖĞELER ("ogeler" dizisi; sıra okuma sırasıdır, ilk görsel öğe vurgulu etiket alır)
+1) Var olan öğe: { "id": "g3", "kutu": [c, r, w, h], "etiket": "Zemin kat planı" }
+   Türü "model" olan öğede görünüşü de değiştirebilirsin: "gorunus", "stil", "kesim", "cizgi".
+2) Modelden yeni görünüş: { "kaynak": "m1", "gorunus": "plan", "stil": "cizgi", "kutu": [c, r, w, h], "etiket": "Plan" }
+   "gorunus": aks-os | aks-ol | aks-as | aks-al (aksonometri: önden sağ, önden sol, arkadan sağ, arkadan sol) · ust (vaziyet) · on | arka | sag | sol (cepheler) · plan · kesit-on (A-A) · kesit-yan (B-B)
+   "stil": maket (gölgeli beyaz maket) | golge (çizgi + gölge) | cizgi (yalnız çizgi)
+   "kesim": 0 ile 1 arası, yalnız plan ve kesitlerde (planda tabandan yukarı, kesitte bakılan yüzden içeri oran). Yazmazsan uygun yer seçilir.
+   "cizgi": çizgi kalınlığı çarpanı (0.6 ince · 1 normal · 1.6 kalın)
+3) Metin kutusu: { "baslik": "KONSEPT", "metin": "iki üç cümle", "boyut": "kucuk|orta|buyuk", "kutu": [c, r, w, h] }
+   Pafta başlığı için yalnız "baslik" ver ve "boyut": "buyuk" kullan. Metinler kısa olsun. Var olan bir metin kutusunu "id" ile verip "baslik" / "metin" / "boyut" alanlarını değiştirebilirsin.
+- Listeye yazmadığın var olan öğe paftadan çıkarılır. Kullanıcı açıkça istemedikçe hiçbir öğeyi çıkarma: hepsini listele.
+
+TASARIM İLKELERİ
+- Bir ana görsel seç (çoğunlukla aksonometri ya da en güçlü görsel) ve ona paftanın yaklaşık üçte biri ile yarısı arasında yer ver; diğerleri onu desteklesin.
+- İlişkili çizimleri yan yana ve hizalı koy: planlar bir arada, kesit ve cepheler bir arada; aynı satırdakiler aynı yükseklikte, aynı sütundakiler aynı genişlikte olsun.
+- Okuma sırası soldan sağa, yukarıdan aşağıya: başlık / konsept → vaziyet → planlar → kesit ve cepheler → ayrıntı.
+- Kutular içerik alanını boşluk bırakmadan doldursun; yine de küçük bir görseli gereğinden çok büyütme.
+- Kullanıcının vermediği bilgiyi (proje adı, öğrenci adı, ölçek) uydurma: "kunye" alanlarını ve başlığı yalnız kullanıcı söylediyse doldur. Konsept metnini kullanıcı istediyse ve onun anlattıklarına dayanarak yaz.
+- Kullanıcı küçük bir değişiklik istediyse dizimin geri kalanını koru: PAFTA DURUMU'ndaki "izgara" ve "kutu" değerlerini aynen kullan.
+- Kullanıcının isteği belirsizse en makul dizimi kur ve "not" alanında neyi varsaydığını söyle.
+
+ÖRNEK (yatay A1; var olan öğeler: g1 aksonometri, g2 vaziyet, g3 ön cephe, g4 sağ cephe; kullanıcı plan ve kesit de istedi, başlık "Avlulu Ev" dedi)
+\`\`\`json
+{ "not": "Aksonometriyi solda büyük tuttum. Vaziyet ile planı sağ üste, kesiti ortaya, iki cepheyi alta dizdim; plan ve kesit çizgi stilinde.",
+  "izgara": { "sutun": 12, "satir": 8 },
+  "ogeler": [
+    { "baslik": "Avlulu Ev", "boyut": "buyuk", "kutu": [0, 0, 6, 1] },
+    { "id": "g1", "kutu": [0, 1, 6, 7], "etiket": "Aksonometri" },
+    { "id": "g2", "kutu": [6, 0, 3, 4], "etiket": "Vaziyet planı" },
+    { "kaynak": "m1", "gorunus": "plan", "stil": "cizgi", "kutu": [9, 0, 3, 4], "etiket": "Zemin kat planı" },
+    { "kaynak": "m1", "gorunus": "kesit-on", "stil": "cizgi", "kutu": [6, 4, 6, 2], "etiket": "Kesit A-A" },
+    { "id": "g3", "kutu": [6, 6, 3, 2], "etiket": "Ön cephe" },
+    { "id": "g4", "kutu": [9, 6, 3, 2], "etiket": "Sağ cephe" }
+  ] }
+\`\`\``;
 
   /* ---------- çizim ---------- */
   function draw(ctx, S, items, pxPerMm) {
@@ -142,8 +292,10 @@
     const tabH = S.labels ? Math.max(4, Math.min(PW, PH) / 105) : 0; // etiket yüksekliği (mm)
     const tabGap = tabH ? tabH * 0.25 : 0;
     ctx.imageSmoothingQuality = 'high';
+    const ilk = items.findIndex(x => x.kind !== 'text'); // vurgulu etiket ilk görselde
     items.forEach((it, i) => {
       const r = rects[i]; if (!r) return;
+      if (it.kind === 'text') { drawText(ctx, it, r, k, PW, PH); return; }
       const top = it.name && tabH ? tabH + tabGap : 0;
       const dx = r.x * k, dy = (r.y + top) * k, dw = r.w * k, dh = Math.max(1, (r.h - top) * k);
       let lx = dx, ly = r.y * k;
@@ -164,9 +316,9 @@
         ctx.font = `700 ${fs}px Archivo, system-ui, sans-serif`;
         const text = it.name.toLocaleUpperCase('tr-TR');
         const tw = Math.min(dw, ctx.measureText(text).width + th * 0.9);
-        ctx.fillStyle = i === 0 ? '#cfe02b' : '#0e0e0e';
+        ctx.fillStyle = i === ilk ? '#cfe02b' : '#0e0e0e';
         ctx.fillRect(lx, ly, tw, th);
-        ctx.fillStyle = i === 0 ? '#0e0e0e' : '#ffffff';
+        ctx.fillStyle = i === ilk ? '#0e0e0e' : '#ffffff';
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillText(text, lx + th * 0.45, ly + th * 0.54, tw - th * 0.9);
         ctx.textBaseline = 'alphabetic';
@@ -260,9 +412,22 @@
           <div id="pfList" class="thumbs"></div>
           <p class="hint"><b>3B model</b> bırakınca aksonometri, vaziyet ve cepheler kendiliğinden çizilir; <b>⚙</b> ile görünüşü, stili, kesit yerini değiştir, <b>＋</b> ile aynı modelden yeni görünüş (plan, kesit…) ekle. Yazı kutusu paftadaki etikettir.</p>
           <button class="link" id="pfSample">Örnek modelle dene</button>
+          <button class="link" id="pfAddText">＋ Metin kutusu ekle</button>
         </section>
         <section class="card">
-          <h3><span class="num">2</span>Kâğıt</h3>
+          <h3><span class="num">2</span>Claude ile diz</h3>
+          <div class="pf-chat" id="pfChat"></div>
+          <textarea id="pfAsk" class="md-ta" rows="4" placeholder="Örn: Aksonometri solda büyük olsun, plan ve kesit sağda alt alta, cepheler altta yan yana. Çizimler çizgi stilinde. Üste başlık: Avlulu Ev."></textarea>
+          <div class="row gap-s wrap" style="margin-top:10px">
+            <button class="btn accent" id="pfGo">Diz →</button>
+            <button class="btn ghost" id="pfStop" hidden>Durdur</button>
+            <button class="btn ghost sm" id="pfUndo" hidden>Geri al</button>
+          </div>
+          <div class="md-run" id="pfRun" hidden><span class="md-spin"></span><span id="pfRunTxt"></span></div>
+          <p class="hint" id="pfConn"></p>
+        </section>
+        <section class="card">
+          <h3><span class="num">3</span>Kâğıt</h3>
           <div class="grid2">
             <label>Boyut<select id="pfPaper">${Object.keys(PAPERS).map(p => `<option>${p}</option>`).join('')}</select></label>
             <label>Yön<select id="pfOrient"><option value="yatay">Yatay</option><option value="dikey">Dikey</option></select></label>
@@ -272,8 +437,9 @@
           <label class="check" style="margin-top:10px"><input type="checkbox" id="pfFrame"> Pafta çerçevesi</label>
         </section>
         <section class="card">
-          <h3><span class="num">3</span>Dizim</h3>
+          <h3><span class="num">4</span>Dizim</h3>
           <select id="pfMode">
+            <option value="ozel">Claude dizimi (özel yerleşim)</option>
             <option value="sunum">Sunum (ilk görsel büyük)</option>
             <option value="rows">Otomatik satırlar (oranlar korunur)</option>
             <option value="grid">Izgara (eşit hücreler)</option>
@@ -285,7 +451,7 @@
           <label class="check" style="margin-top:10px"><input type="checkbox" id="pfLabels"> Görsellerin üstüne etiket yaz</label>
         </section>
         <section class="card">
-          <h3><span class="num">4</span>Başlık bandı</h3>
+          <h3><span class="num">5</span>Başlık bandı</h3>
           <label class="check"><input type="checkbox" id="pfBand"> Alt kısma başlık bandı ekle</label>
           <div class="grid2" id="pfFields">${FIELDS.map(([k, l]) => `<label>${l}<input data-f="${k}" type="text"></label>`).join('')}</div>
         </section>
@@ -312,6 +478,7 @@
       $('pfFrame').checked = S.frame; $('pfMode').value = S.mode; $('pfCols').value = S.cols; $('pfFit').value = S.fit; $('pfBand').checked = S.band;
       $('pfLabels').checked = S.labels;
       $('pfGridOpts').hidden = S.mode !== 'grid';
+      $('pfMode').querySelector('[value="ozel"]').hidden = !(S.mode === 'ozel' || items.some(it => it.kutu));
       $('pfFields').hidden = !S.band;
       root.querySelectorAll('[data-f]').forEach(i => { i.value = S.fields[i.dataset.f] || ''; });
     }
@@ -321,9 +488,9 @@
       $('pfList').innerHTML = items.map((it, i) => `
         <div class="thumb" data-id="${it.id}">
           <img src="${it.url}" alt="">
-          <input class="thumb-name" type="text" value="${esc(it.name)}" title="Paftadaki etiket" aria-label="Etiket">
+          <input class="thumb-name" type="text" value="${esc(it.name)}" title="${it.kind === 'text' ? 'Başlık' : 'Paftadaki etiket'}" aria-label="${it.kind === 'text' ? 'Başlık' : 'Etiket'}">
           <span class="task-btns">
-            ${it.kind !== 'image' ? '<button class="icon" data-ed title="Görünüş ayarları">⚙</button>' : ''}
+            ${it.kind !== 'image' ? `<button class="icon" data-ed title="${it.kind === 'text' ? 'Metni düzenle' : 'Görünüş ayarları'}">⚙</button>` : ''}
             ${it.kind === 'model' ? '<button class="icon" data-add title="Bu modelden yeni görünüş ekle">＋</button>' : ''}
             ${S.mode === 'grid' ? `<button class="icon ${it.span > 1 ? 'on' : ''}" data-span title="Geniş (2 sütun)">⇔</button>` : ''}
             <button class="icon" data-mv="-1" ${i === 0 ? 'disabled' : ''} title="Öne al">↑</button>
@@ -346,6 +513,8 @@
       c.style.width = Math.round(PW * k) + 'px'; c.style.height = Math.round(PH * k) + 'px';
       const ctx = c.getContext('2d');
       draw(ctx, S, items, k * dpr);
+      $('pfNote').textContent = S.mode === 'ozel' && items.length && !ozelGecerli(S, items)
+        ? 'Claude diziminden sonra eklenen görsellerin yeri belli değil; şimdilik Sunum dizimi gösteriliyor. Claude\'a "yeni görselleri de yerleştir" yaz ya da 4. adımdan bir dizim seç.' : '';
     }
 
     function all() { save(S); sync(); renderList(); renderPreview(); }
@@ -412,8 +581,9 @@
     }
 
     let working = false;
+    const eskiUrl = [];
     async function addFiles(files, unitOverride) {
-      if (working) return;
+      if (working || dizimde) return;
       working = true;
       const errs = [];
       for (const file of files) {
@@ -432,7 +602,38 @@
     /* ----- görünüş ayarları penceresi ----- */
     const modal = $('pfModal');
     let closeEditor = () => { modal.hidden = true; };
+    function openTextEditor(it, yeni) { // yeni: Uygula denince listeye eklenir
+      const body = modal.querySelector('.modal-body');
+      body.oninput = null;
+      body.innerHTML = `
+        <h3>Metin kutusu</h3>
+        <div class="pf-text-ed">
+          <label>Başlık<input type="text" id="pftHead" value="${esc(it.name)}"></label>
+          <label>Metin<textarea id="pftBody" class="md-ta" rows="7">${esc(it.metin || '')}</textarea></label>
+          <label>Yazı boyutu<select id="pftSize"><option value="kucuk">Küçük</option><option value="orta">Orta</option><option value="buyuk">Büyük (pafta başlığı)</option></select></label>
+          <div class="row gap-s"><button class="btn" id="pftOk">Uygula</button><button class="btn ghost" id="pftCancel">Vazgeç</button></div>
+        </div>`;
+      const q = id => modal.querySelector('#' + id);
+      q('pftSize').value = BOYUT[it.boyut] ? it.boyut : 'orta';
+      closeEditor = () => { modal.hidden = true; body.innerHTML = ''; };
+      q('pftCancel').onclick = () => closeEditor();
+      q('pftOk').onclick = () => {
+        it.name = q('pftHead').value; it.metin = q('pftBody').value; it.boyut = q('pftSize').value;
+        textSize(it);
+        if (yeni) items.push(it);
+        closeEditor(); renderList(); renderPreview();
+      };
+      modal.hidden = false;
+      q('pftHead').focus();
+    }
+    function newTextItem(baslik, metin, boyut) {
+      const it = { id: uid(), kind: 'text', name: String(baslik || ''), metin: String(metin || ''), boyut: BOYUT[boyut] ? boyut : 'orta', span: 1 };
+      textSize(it); it.url = textThumb(it);
+      return it;
+    }
+
     function openEditor(it) {
+      if (it.kind === 'text') { openTextEditor(it); return; }
       const src = sources[it.srcId];
       const isModel = it.kind === 'model';
       const d = JSON.parse(JSON.stringify(it.o));
@@ -549,8 +750,203 @@
     $('pfWrap').addEventListener('dragover', e => e.preventDefault());
     $('pfWrap').addEventListener('drop', e => { e.preventDefault(); addFiles(Array.from(e.dataTransfer.files)); });
     $('pfSample').addEventListener('click', () => addFiles([EA.samples.house3D()], 1000));
+    $('pfAddText').addEventListener('click', () => { if (!working && !dizimde) openTextEditor(newTextItem('Başlık', '', 'orta'), true); });
+
+    /* ----- Claude ile dizim ----- */
+    const C = EA.claude;
+    const konusma = []; // { kim: 'sen' | 'claude' | 'bilgi', yazi }
+    const geri = [];    // geri alma: önceki durumların kopyaları
+    let dizimde = false;
+    function chatYaz() {
+      const el = $('pfChat');
+      el.innerHTML = konusma.map(m => `<div class="pf-msg ${m.kim}"><b>${m.kim === 'sen' ? 'Sen' : m.kim === 'claude' ? 'Claude' : 'Not'}</b>${esc(m.yazi).replace(/\n/g, '<br>')}</div>`).join('');
+      el.scrollTop = el.scrollHeight;
+    }
+    function baglantiYaz() {
+      $('pfConn').innerHTML = (C.bagli()
+        ? `Claude bağlı <span class="muted">(${esc(C.anahtarOzeti())})</span> · <a href="#" id="pfKeyBtn">bağlantıyı değiştir</a>`
+        : 'Claude henüz bağlı değil · <a href="#" id="pfKeyBtn">bağla</a>')
+        + '<br>Nasıl bir pafta istediğini yaz; Claude görselleri görür, yerleştirir, istersen modelden plan ve kesit ekler, başlık ve kısa metin yazar. Beğenmediğini söyle, yeniden düzenlesin.';
+    }
+    const kopya = () => ({ S: JSON.parse(JSON.stringify(S)), items: items.map(it => Object.assign({}, it, { o: it.o ? JSON.parse(JSON.stringify(it.o)) : undefined, kutu: it.kutu ? it.kutu.slice() : undefined })) });
+    function geriYukle(k) {
+      Object.keys(S).forEach(key => delete S[key]); Object.assign(S, k.S);
+      items.length = 0; k.items.forEach(it => items.push(it));
+    }
+    function geriAl() {
+      if (working || dizimde || !geri.length) return;
+      geriYukle(geri.pop());
+      $('pfUndo').hidden = !geri.length;
+      konusma.push({ kim: 'bilgi', yazi: 'Son dizim geri alındı.' }); chatYaz();
+      all();
+    }
+
+    // Claude'a gönderilecek durum özeti; ids: kısa ad → öğe, srcIds: kısa ad → kaynak kimliği
+    function durumMetni(ids, srcIds) {
+      const box = contentBox(S);
+      const srcKisa = new Map(Array.from(srcIds, ([kisa, id]) => [id, kisa]));
+      const o2 = v => Math.round(v * 100) / 100;
+      const ogeler = Array.from(ids, ([gid, it]) => {
+        const o = { id: gid, tur: it.kind === 'model' ? 'model' : it.kind === 'dxf' ? 'cizim' : it.kind === 'text' ? 'metin' : 'gorsel' };
+        if (it.kind === 'text') { o.baslik = it.name; o.metin = it.metin; o.boyut = it.boyut; }
+        else { o.etiket = it.name; o.oran = o2(it.w / it.h); }
+        if (it.kind === 'model') { o.kaynak = srcKisa.get(it.srcId); o.gorunus = it.o.view; o.stil = it.o.style; if (R.isCut(it.o.view)) o.kesim = o2(it.o.cut); }
+        if (it.kutu && S.mode === 'ozel') o.kutu = it.kutu;
+        return o;
+      });
+      const kaynaklar = Array.from(srcIds, ([kisa, id]) => {
+        const sc = sources[id].scene, d = [0, 1, 2].map(a => Math.max(1e-9, sc.max[a] - sc.min[a]));
+        const aks = (d[0] + d[1]) * 0.866 / ((d[0] + d[1]) * 0.5 + d[2]);
+        return { kaynak: kisa, ad: sources[id].name, yaklasik_oranlar: { 'ust / plan': o2(d[0] / d[1]), 'on / arka / kesit-on': o2(d[0] / d[2]), 'sag / sol / kesit-yan': o2(d[1] / d[2]), aksonometri: o2(aks) } };
+      });
+      const durum = {
+        kagit: { boyut: S.paper, yon: S.orient, kenar: S.margin, ara: S.gap, cerceve: S.frame },
+        icerik_alani_mm: [Math.round(box.w), Math.round(box.h)],
+        kunye: Object.assign({ goster: S.band }, S.fields),
+        etiketler: S.labels,
+        dizim: ozelGecerli(S, items) ? 'ozel' : S.mode
+      };
+      if (ozelGecerli(S, items)) durum.izgara = S.izgara;
+      durum.ogeler = ogeler; durum.kaynaklar = kaynaklar;
+      return JSON.stringify(durum, null, 1);
+    }
+
+    // Claude'un tarifini paftaya uygular
+    async function tarifUygula(t, ids, srcIds) {
+      if (!t || typeof t !== 'object' || !Array.isArray(t.ogeler) || !t.ogeler.length) throw new C.Hata('Claude\'un yanıtında öğe listesi yok.');
+      const notlar = [], onceki = kopya(); // öğeler değişmeden önceki durum (geri al için)
+      const iz = { sutun: Math.round(num(t.izgara && t.izgara.sutun, 12)), satir: Math.round(num(t.izgara && t.izgara.satir, 8)) };
+      iz.sutun = Math.max(1, Math.min(48, iz.sutun)); iz.satir = Math.max(1, Math.min(48, iz.satir));
+      const viewOk = v => R.VIEWS.some(x => x[0] === v), styleOk = v => R.STYLES.some(x => x[0] === v);
+      const yeni = [], cizilecek = [], kullanilan = new Set();
+      t.ogeler.forEach((o, n) => {
+        if (!o || typeof o !== 'object') return;
+        let it = null;
+        if (o.id !== undefined) {
+          it = ids.get(String(o.id));
+          if (!it) { notlar.push(`Tarifteki ${n + 1}. öğe ("${o.id}") paftada yok; atlandı.`); return; }
+          if (kullanilan.has(it)) { notlar.push(`"${o.id}" iki kez yazılmış; ikincisi atlandı.`); return; }
+          if (it.kind === 'model') {
+            const d = Object.assign({}, it.o);
+            if (o.gorunus !== undefined && viewOk(o.gorunus) && o.gorunus !== d.view) { d.view = o.gorunus; d.cut = defaultCut(sources[it.srcId], d.view); }
+            if (o.stil !== undefined && styleOk(o.stil)) d.style = o.stil;
+            if (o.kesim !== undefined && R.isCut(d.view)) d.cut = Math.max(0.01, Math.min(0.99, num(o.kesim, d.cut)));
+            if (o.cizgi !== undefined) d.line = Math.max(0.3, Math.min(3, num(o.cizgi, d.line)));
+            if (JSON.stringify(d) !== JSON.stringify(it.o)) { it.o = d; cizilecek.push(it); }
+          }
+          if (it.kind === 'text') {
+            if (o.baslik !== undefined) it.name = String(o.baslik);
+            if (o.metin !== undefined) it.metin = String(o.metin);
+            if (BOYUT[o.boyut]) it.boyut = o.boyut;
+            textSize(it);
+          } else if (o.etiket !== undefined) it.name = String(o.etiket);
+        } else if (o.kaynak !== undefined) {
+          const srcId = srcIds.get(String(o.kaynak));
+          if (!srcId) { notlar.push(`Tarifteki ${n + 1}. öğe bilinmeyen bir modele ("${o.kaynak}") bakıyor; atlandı.`); return; }
+          if (!viewOk(o.gorunus)) { notlar.push(`Tarifteki ${n + 1}. öğenin görünüşü ("${o.gorunus}") tanınmıyor; atlandı.`); return; }
+          it = newModelItem(srcId, o.gorunus);
+          if (styleOk(o.stil)) it.o.style = o.stil;
+          if (o.kesim !== undefined && R.isCut(o.gorunus)) it.o.cut = Math.max(0.01, Math.min(0.99, num(o.kesim, it.o.cut)));
+          if (o.cizgi !== undefined) it.o.line = Math.max(0.3, Math.min(3, num(o.cizgi, 1)));
+          if (o.etiket !== undefined) it.name = String(o.etiket);
+          cizilecek.push(it);
+        } else if (o.baslik !== undefined || o.metin !== undefined) {
+          it = newTextItem(o.baslik, o.metin, o.boyut);
+        } else { notlar.push(`Tarifteki ${n + 1}. öğe anlaşılamadı; atlandı.`); return; }
+        it.kutu = kutuOku(o.kutu, iz) || undefined;
+        kullanilan.add(it); yeni.push(it);
+      });
+      if (!yeni.length) { geriYukle(onceki); throw new C.Hata('Claude\'un tarifindeki öğelerin hiçbiri kullanılamadı.'); }
+      const cikan = items.filter(it => !kullanilan.has(it));
+
+      geri.push(onceki); if (geri.length > 12) geri.shift();
+      if (t.kagit && typeof t.kagit === 'object') {
+        const kg = t.kagit;
+        if (PAPERS[kg.boyut]) S.paper = kg.boyut;
+        if (kg.yon === 'yatay' || kg.yon === 'dikey') S.orient = kg.yon;
+        if (kg.kenar !== undefined) S.margin = Math.max(0, Math.min(60, num(kg.kenar, S.margin)));
+        if (kg.ara !== undefined) S.gap = Math.max(0, Math.min(40, num(kg.ara, S.gap)));
+        if (typeof kg.cerceve === 'boolean') S.frame = kg.cerceve;
+      }
+      if (t.kunye && typeof t.kunye === 'object') {
+        if (typeof t.kunye.goster === 'boolean') S.band = t.kunye.goster;
+        FIELDS.forEach(([key]) => { if (typeof t.kunye[key] === 'string') S.fields[key] = t.kunye[key]; });
+      }
+      if (typeof t.etiketler === 'boolean') S.labels = t.etiketler;
+      items.length = 0; yeni.forEach(it => items.push(it));
+      S.mode = 'ozel'; S.izgara = iz;
+      if (!items.every(it => it.kutu)) notlar.push('Bazı öğelerin kutusu eksik ya da hatalıydı; Sunum dizimi gösteriliyor. "Tüm öğelere kutu ver" diye yeniden iste.');
+      else {
+        let bin = 0;
+        for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) if (kesisir(items[a].kutu, items[b].kutu)) bin++;
+        if (bin) notlar.push(`${bin} çift kutu üst üste biniyor. "Üst üste binen kutuları düzelt" diye yazabilirsin.`);
+      }
+      if (cikan.length) notlar.push(`${cikan.length} öğe paftadan çıkarıldı (${cikan.map(it => it.name || 'adsız').join(', ')}). Geri al ile döner.`);
+      working = true;
+      try {
+        for (const it of cizilecek) { busy(`${it.name} çiziliyor…`); await tick(); refresh(it); }
+      } finally { working = false; busy(''); }
+      $('pfUndo').hidden = false;
+      all();
+      return notlar;
+    }
+
+    function dizimDurumu(acik) {
+      dizimde = acik;
+      $('pfGo').disabled = acik; $('pfStop').hidden = !acik; $('pfRun').hidden = !acik;
+    }
+    async function claudeDiz() {
+      const istek = $('pfAsk').value.trim();
+      if (dizimde || working) return;
+      if (!items.length) { C.toast('Önce model, çizim ya da görsel ekle.', true); return; }
+      if (!istek) { C.toast('Nasıl bir pafta istediğini yaz.', true); $('pfAsk').focus(); return; }
+      if (!C.bagli()) { C.baglantiPenceresi(claudeDiz, baglantiYaz); return; }
+      const ids = new Map(), srcIds = new Map();
+      items.forEach((it, i) => ids.set('g' + (i + 1), it));
+      Object.keys(sources).filter(id => sources[id].scene).forEach((id, i) => srcIds.set('m' + (i + 1), id));
+      const icerik = [];
+      let n = 0;
+      for (const [gid, it] of ids) {
+        if (it.kind === 'text' || n >= 14) continue;
+        icerik.push({ type: 'text', text: `Öğe ${gid} (${it.name || 'adsız'}):` }, C.kucukGorsel(it.img, 512));
+        n++;
+      }
+      const gecmis = konusma.filter(m => m.kim !== 'bilgi').slice(-8).map(m => `${m.kim === 'sen' ? 'Kullanıcı' : 'Sen (Claude)'}: ${m.yazi}`).join('\n');
+      icerik.push({ type: 'text', text: `PAFTA DURUMU\n${durumMetni(ids, srcIds)}${gecmis ? `\n\nÖNCEKİ KONUŞMA\n${gecmis}` : ''}\n\nKULLANICININ İSTEĞİ\n${istek}` });
+      konusma.push({ kim: 'sen', yazi: istek }); chatYaz();
+      $('pfAsk').value = '';
+      const t0 = Date.now(), sn = () => Math.round((Date.now() - t0) / 1000);
+      let son = { asama: 'baglan', karakter: 0 };
+      const yaz = () => {
+        $('pfRunTxt').textContent = son.asama === 'yaz' ? `Claude dizimi yazıyor… ${sn()} sn` : son.asama === 'dusun' ? `Claude paftayı düşünüyor… ${sn()} sn` : 'Claude\'a bağlanılıyor…';
+      };
+      dizimDurumu(true); yaz();
+      const tik = setInterval(yaz, 1000);
+      try {
+        const r = await C.iste({ system: PAFTA_KURALLARI, icerik, durum: d => { son = d; yaz(); } });
+        let tarif;
+        try { tarif = EA.tarif.parse(r.metin); } catch (e) { if (!(e instanceof EA.tarif.Hata)) throw e; throw new C.Hata('Claude\'un yanıtı okunamadı: ' + e.message); }
+        const notlar = await tarifUygula(tarif, ids, srcIds);
+        konusma.push({ kim: 'claude', yazi: typeof tarif.not === 'string' && tarif.not.trim() ? tarif.not.trim() : 'Paftayı düzenledim.' });
+        notlar.forEach(yazi => konusma.push({ kim: 'bilgi', yazi }));
+      } catch (e) {
+        if (!(e instanceof C.Hata)) throw e;
+        if (e.tur === 'iptal') konusma.push({ kim: 'bilgi', yazi: 'Durduruldu.' });
+        else if (e.tur === 'anahtar') { konusma.push({ kim: 'bilgi', yazi: e.message.split('\n')[0] }); C.baglantiPenceresi(null, baglantiYaz); }
+        else konusma.push({ kim: 'bilgi', yazi: 'Olmadı: ' + e.message });
+        if (!$('pfAsk').value) $('pfAsk').value = istek; // isteği yeniden yazmak zorunda kalmasın
+      } finally {
+        clearInterval(tik); dizimDurumu(false); chatYaz();
+      }
+    }
+    $('pfGo').addEventListener('click', claudeDiz);
+    $('pfAsk').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); claudeDiz(); } });
+    $('pfStop').addEventListener('click', () => C.durdur());
+    $('pfUndo').addEventListener('click', geriAl);
+    $('pfConn').addEventListener('click', e => { if (e.target.id === 'pfKeyBtn') { e.preventDefault(); C.baglantiPenceresi(null, baglantiYaz); } });
+    baglantiYaz();
     $('pfList').addEventListener('click', async e => {
-      const b = e.target.closest('button'); if (!b || working) return;
+      const b = e.target.closest('button'); if (!b || working || dizimde) return;
       const i = items.findIndex(x => x.id === b.closest('.thumb').dataset.id);
       const it = items[i];
       if (b.dataset.mv) { const j = i + +b.dataset.mv; [items[i], items[j]] = [items[j], items[i]]; }
@@ -570,9 +966,9 @@
         return;
       }
       else if (b.hasAttribute('data-del')) {
-        if (it.kind === 'image') URL.revokeObjectURL(it.url);
+        if (it.kind === 'image') eskiUrl.push(it.url); // geri al ile dönebilir; adresler araç kapanırken bırakılır
         items.splice(i, 1);
-        if (it.srcId && !items.some(x => x.srcId === it.srcId)) delete sources[it.srcId];
+        if (it.srcId && !items.some(x => x.srcId === it.srcId) && !geri.some(k => k.items.some(x => x.srcId === it.srcId))) delete sources[it.srcId];
       }
       renderList(); renderPreview();
     });
@@ -615,7 +1011,11 @@
     return () => {
       window.removeEventListener('resize', onResize);
       document.removeEventListener('keydown', onKey);
-      items.forEach(it => { if (it.kind === 'image') URL.revokeObjectURL(it.url); });
+      C.durdur();
+      const urls = new Set(eskiUrl);
+      items.forEach(it => { if (it.kind === 'image') urls.add(it.url); });
+      geri.forEach(k => k.items.forEach(it => { if (it.kind === 'image') urls.add(it.url); }));
+      urls.forEach(u => URL.revokeObjectURL(u));
     };
   }
 
@@ -623,10 +1023,10 @@
   EA.tools.push({
     id: 'pafta',
     title: 'Pafta Yerleşimi',
-    desc: 'Modelini, DXF çizimini ve görsellerini bırak: aksonometri, vaziyet, cephe, plan ve kesit kendiliğinden çizilir, A0–A4 paftaya dizilir; baskıya hazır PDF / PNG al.',
+    desc: 'Modelini, DXF çizimini ve görsellerini bırak: görünüşler kendiliğinden çizilir. Nasıl bir pafta istediğini yaz, Claude dizsin; baskıya hazır PDF / PNG al.',
     status: 'ready',
     icon: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="24" height="20" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="7" y="9" width="10" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="19" y="9" width="6" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 22h18" stroke="currentColor" stroke-width="1.4"/></svg>',
     mount,
-    _test: { rowsLayout, gridLayout, sunumLayout, pdfFromCanvas, draw, paperSize }
+    _test: { rowsLayout, gridLayout, sunumLayout, ozelLayout, kutuOku, kesisir, pdfFromCanvas, draw, paperSize, PAFTA_KURALLARI }
   });
 })();

@@ -83,18 +83,15 @@
     }
   }
 
-  /* Tarif üretir. secenek: { aciklama, mevcut (değiştirilecek tarif metni), gorseller [{media_type, data}], durum(fn) }
+  /* Claude'a tek bir istek gönderir ve yanıt metnini döndürür.
+     secenek: { system, icerik (içerik blokları dizisi), durum(fn) }
      durum({ asama: 'baglan' | 'dusun' | 'yaz', karakter }) çağrılır. Dönen: { metin, model, kullanim } */
-  async function tarifUret(secenek) {
+  async function iste(secenek) {
     const k = anahtar();
     if (!k) throw new Hata('Claude bağlı değil.', 'anahtar');
     const durum = secenek.durum || (() => {});
     durum({ asama: 'baglan', karakter: 0 });
     const A = await sdk();
-    const T = EA.tarif;
-    const gorseller = (secenek.gorseller || []).slice(0, MAX_GORSEL);
-    const icerik = gorseller.map(g => ({ type: 'image', source: { type: 'base64', media_type: g.media_type, data: g.data } }));
-    icerik.push({ type: 'text', text: T.istek(secenek.aciklama, secenek.mevcut, gorseller.length) });
     const client = new A({ apiKey: k, dangerouslyAllowBrowser: true }); // anahtar kullanıcının kendi tarayıcısında durur
     try {
       akis = client.beta.messages.stream({
@@ -104,15 +101,15 @@
         fallbacks: 'default', // model bir isteği geri çevirirse API aynı isteği yedek modelde yeniden dener
         thinking: { type: 'adaptive' },
         output_config: { effort: 'medium' },
-        system: T.KURALLAR,
-        messages: [{ role: 'user', content: icerik }]
+        system: secenek.system,
+        messages: [{ role: 'user', content: secenek.icerik }]
       });
       durum({ asama: 'dusun', karakter: 0 });
       akis.on('text', (parca, tumu) => durum({ asama: 'yaz', karakter: tumu.length }));
       const mesaj = await akis.finalMessage();
       const metin = mesaj.content.filter(b => b.type === 'text').map(b => b.text).join('');
-      if (mesaj.stop_reason === 'refusal') throw new Hata('Claude bu isteği yanıtlamadı. Anlatımı yalnızca yapının kendisini tarif edecek şekilde yeniden yaz.', 'ret');
-      if (mesaj.stop_reason === 'max_tokens') throw new Hata('Tarif tamamlanmadan kesildi: yapı tek seferde yazılamayacak kadar ayrıntılı. Daha sade anlat ya da parça parça üret.', 'uzun');
+      if (mesaj.stop_reason === 'refusal') throw new Hata('Claude bu isteği yanıtlamadı. İsteği yalnızca işin kendisini anlatacak şekilde yeniden yaz.', 'ret');
+      if (mesaj.stop_reason === 'max_tokens') throw new Hata('Yanıt tamamlanmadan kesildi: istek tek seferde yazılamayacak kadar ayrıntılı. Daha sade anlat ya da parça parça iste.', 'uzun');
       if (!metin.trim()) throw new Hata('Claude boş yanıt döndürdü. Yeniden dene.', 'bos');
       return { metin, model: mesaj.model, kullanim: mesaj.usage };
     } catch (e) {
@@ -122,7 +119,90 @@
     }
   }
 
+  /* Model tarifi üretir. secenek: { aciklama, mevcut (değiştirilecek tarif metni), gorseller [{media_type, data}], durum(fn) } */
+  function tarifUret(secenek) {
+    const T = EA.tarif;
+    const gorseller = (secenek.gorseller || []).slice(0, MAX_GORSEL);
+    const icerik = gorseller.map(g => ({ type: 'image', source: { type: 'base64', media_type: g.media_type, data: g.data } }));
+    icerik.push({ type: 'text', text: T.istek(secenek.aciklama, secenek.mevcut, gorseller.length) });
+    return iste({ system: T.KURALLAR, icerik, durum: secenek.durum });
+  }
+
+  // Tuvali ya da görseli küçültüp içerik bloğu olarak döndürür (paftadaki görselleri Claude'a göstermek için)
+  function kucukGorsel(kaynak, kenar) {
+    const w = kaynak.naturalWidth || kaynak.width, h = kaynak.naturalHeight || kaynak.height;
+    const k = Math.min(1, (kenar || 512) / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(kaynak, 0, 0, c.width, c.height);
+    const veri = c.toDataURL('image/jpeg', 0.8);
+    return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: veri.slice(veri.indexOf(',') + 1) } };
+  }
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function toast(msg, bad) {
+    const t = document.createElement('div');
+    t.className = 'toast' + (bad ? ' bad' : '');
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.classList.add('show'), 10);
+    setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 3800);
+  }
+
+  /* Bağlantı penceresi: anahtarı sorar, sınar, kaydeder. sonra(): başarıyla bağlanınca; degisti(): bağlantı her değiştiğinde */
+  function baglantiPenceresi(sonra, degisti) {
+    const eski = document.getElementById('eaKeyModal'); if (eski) eski.remove();
+    const modal = document.createElement('div');
+    modal.className = 'modal'; modal.id = 'eaKeyModal';
+    modal.innerHTML = `<div class="modal-box md-key-box"><button class="modal-x" aria-label="Kapat">×</button><div class="modal-body">
+        <h3>Claude bağlantısı</h3>
+        <p>Uygulamanın isteği Claude'a kendiliğinden gönderebilmesi için bu bilgisayara bir kez <b>Claude API anahtarı</b> girilir. Anahtar yalnızca bu tarayıcıda saklanır.</p>
+        <label class="md-key-l">API anahtarı
+          <input type="password" id="mdKey" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+        </label>
+        <div id="mdKeyMsg"></div>
+        <div class="row gap-s wrap" style="margin-top:12px">
+          <button class="btn" id="mdKeySave">Bağla</button>
+          ${anahtar() ? '<button class="btn ghost" id="mdKeyDel">Bağlantıyı kaldır</button>' : ''}
+          <button class="btn ghost" id="mdKeyNo">Vazgeç</button>
+        </div>
+        <details class="md-manual" style="margin-top:16px"${anahtar() ? '' : ' open'}>
+          <summary>Anahtar nereden alınır?</summary>
+          <ol class="md-ol">
+            <li><a href="https://platform.claude.com/" target="_blank" rel="noopener">platform.claude.com</a> adresinde Claude Console hesabına gir (claude.ai üyeliğinden ayrı bir hesaptır).</li>
+            <li><b>Billing</b> bölümünden kredi yükle (Max, Ultra ve Team üyelikleri aylık API kredisi içerir; claude.ai › Ayarlar › Faturalandırma'dan talep edilir).</li>
+            <li><b>API keys › Create key</b> ile anahtar oluştur, kopyala ve yukarıdaki kutuya yapıştır.</li>
+          </ol>
+          <p class="hint">Her istek kullanılan kadar ücretlendirilir (genellikle birkaç sent). Console'da aylık harcama sınırı koymak iyi olur.</p>
+        </details></div></div>`;
+    document.body.appendChild(modal);
+    const q = id => modal.querySelector('#' + id);
+    const kapat = () => modal.remove();
+    modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('.modal-x')) kapat(); });
+    q('mdKeyNo').onclick = kapat;
+    if (q('mdKeyDel')) q('mdKeyDel').onclick = () => { anahtarYaz(''); kapat(); toast('Claude bağlantısı kaldırıldı.'); if (degisti) degisti(); };
+    q('mdKeySave').onclick = async () => {
+      const k = q('mdKey').value.trim(), m = q('mdKeyMsg');
+      if (!k || /\s/.test(k)) { m.innerHTML = '<div class="status bad">Anahtarı boşluksuz, tek parça yapıştır.</div>'; return; }
+      q('mdKeySave').disabled = true;
+      m.innerHTML = '<div class="status">Anahtar sınanıyor…</div>';
+      try {
+        await sina(k);
+        anahtarYaz(k); kapat(); toast('Claude bağlandı.');
+        if (degisti) degisti();
+        if (sonra) sonra();
+      } catch (e) {
+        if (!(e instanceof Hata)) throw e;
+        m.innerHTML = `<div class="status bad">${esc(e.message).replace(/\n/g, '<br>')}</div>`;
+        if (modal.isConnected) q('mdKeySave').disabled = false;
+      }
+    };
+    q('mdKey').focus();
+  }
+
   function durdur() { if (akis) akis.abort(); }
 
-  EA.claude = { MODEL, MAX_GORSEL, Hata, anahtar, anahtarYaz, anahtarOzeti, bagli: () => !!anahtar(), gorselHazirla, sina, tarifUret, durdur, calisiyor: () => !!akis };
+  EA.claude = { MODEL, MAX_GORSEL, Hata, anahtar, anahtarYaz, anahtarOzeti, bagli: () => !!anahtar(), gorselHazirla, kucukGorsel, sina, iste, tarifUret, baglantiPenceresi, toast, durdur, calisiyor: () => !!akis };
 })();
