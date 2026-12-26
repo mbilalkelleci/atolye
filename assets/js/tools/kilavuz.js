@@ -222,15 +222,27 @@
       ${tip('Kırmızı uyarı çıkarsa günde kaç saat çalışman gerektiğini ve en uzun işleri söyler: o işleri sadeleştirmek ya da yardım almak için iyi bir yer.')}
       ${warn('Plan bu bilgisayarın tarayıcısında saklanır; başka bir cihazda ayrı plan olur.')}` },
     { id: 'pafta', group: 'Diğer araçlar', title: 'Pafta Yerleşimi', html: `
+      <p>Elindekileri bırak, pafta çıksın: 3B modelinden aksonometri, vaziyet, cephe, plan ve kesit kendiliğinden çizilir; DXF çizimlerin ve ekran görüntülerin yanlarına dizilir.</p>
       ${steps([
-        'Render, çizim ve eskiz görsellerini (PNG / JPG / SVG) <b>sürükle</b>. Birden fazla seçebilirsin.',
-        '<b>Kâğıt</b> boyutunu (A0–A4, 50×70, 70×100), yönünü, kenar boşluğunu ve görseller arası boşluğu seç.',
-        '<b>Dizim</b>: "Otomatik satırlar" görsellerin oranını koruyarak satırlara dizer; "Izgara" eşit hücreler yapar (⇔ ile bir görseli iki sütun genişliğinde yap).',
-        'Listedeki ↑ ↓ ile sırayı değiştir: sıra soldan sağa, yukarıdan aşağıdır.',
-        '<b>Başlık bandı</b>nı doldur (proje, öğrenci, ders, ölçek, tarih, pafta no).',
+        '<b>Modelini dışa aktar.</b> SketchUp: <code>File › Export › 3D Model</code> → tür <b>COLLADA (.dae)</b>. Rhino: <code>File › Export Selected</code> → <b>OBJ</b>. Arazili modelin ayrı dosyaysa onu da aynı şekilde kaydet.',
+        'Dosyaları <b>Malzemeler</b> kutusuna sürükle: 3B model (DAE · OBJ · STL), çizim (DXF: vaziyet planı, plan…), görsel (PNG · JPG · SVG: render, ekran görüntüsü, eskiz). Hepsini birlikte seçebilirsin.',
+        'Her 3B modelden dört görünüş kendiliğinden gelir: <b>aksonometri, vaziyet planı, ön ve sağ görünüş</b>. İstemediğini × ile kaldır.',
+        'Görünüşün yanındaki <b>⚙</b> ile ayar penceresini aç: görünüşü (dört köşeden aksonometri, üst, dört cephe, plan, iki yönde kesit), çizim stilini ve çizgi kalınlığını seç. Soldaki önizleme anında değişir; beğenince <b>Uygula</b>.',
+        '<b>＋</b> ile aynı modelden yeni görünüş ekle: önce <b>plan</b>, sonra <b>kesitler</b> gelir. Plan ve kesitte <b>Kesme konumu</b> sürgüsüyle kesilen yeri kaydır.',
+        'Listedeki yazı kutusu o görselin <b>paftadaki etiketi</b>dir; üzerine tıklayıp değiştir. ↑ ↓ ile sırayı değiştir: en üstteki görsel paftada büyük yer alır.',
+        '<b>Kâğıt</b> boyutunu ve yönünü, <b>Dizim</b>i seç, <b>başlık bandı</b>nı doldur.',
         '<b>PDF indir</b> (baskı için) ya da <b>PNG indir</b>. A1 ve üstü için 150–200 dpi yeterlidir.'
       ])}
-      ${warn('Görseller kaydedilmez; sayfayı kapatırsan yeniden eklemen gerekir. Ayarlar ve başlık bandı hatırlanır.')}` },
+      ${dl([
+        ['Maket stili', 'Beyaz maket görünümü: gri tonlar, yere ve yüzeylere düşen gölge, görünen kenar çizgileri.'],
+        ['Çizgi + gölge', 'Beyaz yüzeyler, yalnız gölgeler gri. Sade teknik anlatım için.'],
+        ['Yalnız çizgi', 'Gizli çizgileri ayıklanmış çizgi çizim. Üzerine elle ya da Photoshop\'ta işlemek için uygun.'],
+        ['Plan ve kesit', 'Kesilen duvar ve döşemeler <b>siyah dolgu</b> olur; kalınlığı olmayan tek yüzeyler kalın çizgi olarak çıkar. Plan ilk açıldığında kesme yüksekliği pencerelerden geçecek şekilde seçilir; sürgüyle değiştirebilirsin.'],
+        ['Ölçek çubuğu', 'Üst görünüş, cephe, plan ve kesitlerin altına kendiliğinden gelir (DAE dosyası birimini taşır). Yanlışsa ya da çıkmıyorsa ⚙ penceresinde <b>Model birimi</b>ni seç.'],
+        ['Dizim', '"Sunum" ilk görseli büyük, kalanları yanına ya da altına dizer. "Otomatik satırlar" hepsini oranını koruyarak satırlara dizer. "Izgara" eşit hücreler yapar (⇔ ile bir görseli iki sütun genişliğinde yap).']
+      ])}
+      ${tip('Model yan yatmış çıkarsa (bazı OBJ ve STL dosyalarında olur) ⚙ penceresinde <b>Dik eksen</b>i "Y yukarı" yap. DXF çizimde istemediğin katmanları ⚙ penceresinden kapatabilirsin.')}
+      ${warn('Görünüşler modelin biçiminden çizilir: malzeme renkleri ve dokular gelmez, her şey beyaz maket gibidir. DXF içindeki yazılar ve taramalar da çizilmez. Dosyalar kaydedilmez; sayfayı kapatırsan yeniden eklemen gerekir (ayarlar ve başlık bandı hatırlanır).')}` },
     { id: 'maliyet', group: 'Diğer araçlar', title: 'Malzeme & Maliyet', html: `
       ${steps([
         'Önce Lazer Kesim Hazırlayıcı\'da modelini hazırla.',

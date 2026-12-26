@@ -349,6 +349,20 @@ th { color: var(--ink); font: 700 10px var(--sans); letter-spacing: .1em; text-t
 .thumb { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .thumb img { width: 44px; height: 32px; object-fit: cover; background: var(--line); }
 .thumb-name { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thumb input.thumb-name { padding: 4px 6px; background: transparent; border-bottom-color: transparent; }
+.thumb input.thumb-name:hover, .thumb input.thumb-name:focus { border-bottom-color: var(--ink-3); }
+.pf-ed { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 24px; align-items: start; }
+.pf-ed-view { background: var(--surface-2); padding: 14px; display: grid; place-items: center; min-height: 320px; }
+.pf-ed-view canvas { max-width: 100%; max-height: 68vh; background: #fff; outline: 1px solid var(--ink); }
+.pf-ed-side { display: flex; flex-direction: column; gap: 14px; }
+.pf-ed-side > label { font: 700 10px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); display: flex; flex-direction: column; gap: 4px; }
+.pf-ed-side > label select { font: 400 13.5px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink); }
+.pf-ed-side > label .mono { font-size: 12px; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.pf-ed-side input[type=range] { width: 100%; accent-color: var(--ink); margin: 2px 0 0; }
+.pf-ed-side .hint { margin: 0; }
+.pf-ed-side .hint:empty { display: none; }
+.pf-layers { max-height: 190px; overflow: auto; display: flex; flex-direction: column; gap: 5px; padding: 2px 0; }
+@media (max-width: 900px) { .pf-ed { grid-template-columns: 1fr; } .pf-ed-view canvas { max-height: 46vh; } }
 .sheet-wrap { background: var(--surface-2); padding: 20px; display: flex; justify-content: center; }
 .sheet-wrap canvas { outline: 1px solid var(--ink); background: #fff; max-width: 100%; }
 

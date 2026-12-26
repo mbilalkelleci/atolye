@@ -1,19 +1,37 @@
-/* Araç 5: Pafta Yerleşimi — görselleri seçilen kâğıda otomatik dizer, başlık bandı ekler, PNG / PDF verir */
+/* Araç 5: Pafta — görsel, DXF çizim ve 3B modelden görünüş üretir; seçilen kâğıda otomatik dizer, PNG / PDF verir */
 (function () {
   const STORE = 'ea.pafta.v1';
   const PAPERS = { A0: [841, 1189], A1: [594, 841], A2: [420, 594], A3: [297, 420], A4: [210, 297], '50×70': [500, 700], '70×100': [700, 1000] };
   const FIELDS = [['proje', 'Proje adı'], ['ogrenci', 'Öğrenci'], ['ders', 'Ders / yürütücü'], ['olcek', 'Ölçek'], ['tarih', 'Tarih'], ['no', 'Pafta no']];
+  const FINAL = 2600, LIVE = 820; // model / çizim görünüşlerinin uzun kenarı (piksel)
+  const VIEW_LABEL = {
+    'aks-os': 'Aksonometri', 'aks-ol': 'Aksonometri', 'aks-as': 'Aksonometri', 'aks-al': 'Aksonometri',
+    ust: 'Vaziyet planı', on: 'Ön görünüş', arka: 'Arka görünüş', sag: 'Sağ görünüş', sol: 'Sol görünüş',
+    plan: 'Plan', 'kesit-on': 'Kesit A-A', 'kesit-yan': 'Kesit B-B'
+  };
+  const UNITS = [['', 'Bilinmiyor (ölçek çubuğu çizilmez)'], ['1', 'Milimetre'], ['10', 'Santimetre'], ['1000', 'Metre'], ['25.4', 'İnç']];
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (v, d) => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : d; };
+  const uid = () => Math.random().toString(36).slice(2);
+  const tick = () => new Promise(r => setTimeout(r, 30));
 
   function defaults() {
     return {
-      paper: 'A1', orient: 'yatay', margin: 15, gap: 6, mode: 'rows', cols: 0, fit: 'cover', frame: true,
+      v: 2, paper: 'A1', orient: 'yatay', margin: 15, gap: 6, mode: 'sunum', cols: 0, fit: 'cover', frame: true, labels: true,
       band: true, bandH: 28, fields: { proje: '', ogrenci: '', ders: '', olcek: '', tarih: new Date().toLocaleDateString('tr-TR'), no: '1/1' }
     };
   }
-  function load() { try { const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s) return Object.assign(defaults(), s, { fields: Object.assign(defaults().fields, s.fields || {}) }); } catch (e) { /* yok say */ } return defaults(); }
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+      if (s) {
+        if (!s.v) { s.v = 2; s.mode = 'sunum'; s.labels = true; } // eski kayıt: yeni sunum düzenine bir kez geç
+        return Object.assign(defaults(), s, { fields: Object.assign(defaults().fields, s.fields || {}) });
+      }
+    } catch (e) { /* yok say */ }
+    return defaults();
+  }
   function save(S) { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* yok say */ } }
 
   function paperSize(S) {
@@ -80,6 +98,38 @@
     return pos.map(p => ({ x: box.x + p.col * (cw + g), y: box.y + p.row * (ch + g), w: p.s * cw + (p.s - 1) * g, h: ch }));
   }
 
+  // Sunum: ilk görsel büyük (solda ya da üstte), kalanlar yanında / altında satırlara dizilir.
+  // Birkaç aday dener, kâğıdı en iyi dolduranı seçer.
+  function sunumLayout(items, box, g) {
+    if (items.length < 2) return rowsLayout(items, box, g);
+    const hero = items[0], rest = items.slice(1), ar0 = hero.w / hero.h;
+    const area = (it, r) => { const s = Math.min(r.w / it.w, r.h / it.h); return it.w * s * it.h * s; };
+    let best = null, bestScore = -1;
+    for (const frac of [0.46, 0.54, 0.62, 0.7]) {
+      const cands = [];
+      const hw = Math.min(box.w * frac, box.h * ar0);
+      if (box.w - hw - g > box.w * 0.18) cands.push([{ x: box.x, y: box.y, w: hw, h: box.h }, { x: box.x + hw + g, y: box.y, w: box.w - hw - g, h: box.h }]);
+      const hh = Math.min(box.h * frac, box.w / ar0);
+      if (box.h - hh - g > box.h * 0.18) cands.push([{ x: box.x, y: box.y, w: box.w, h: hh }, { x: box.x, y: box.y + hh + g, w: box.w, h: box.h - hh - g }]);
+      for (const [hr, rb] of cands) {
+        const rr = rowsLayout(rest, rb, g);
+        const heroA = area(hero, hr);
+        const restA = rest.map((it, i) => area(it, rr[i]));
+        // büyük görsel öne çıksın ama kalanlar pul gibi kalmasın
+        const score = heroA + restA.reduce((s, a) => s + a, 0) + 0.6 * Math.min(heroA, Math.min.apply(null, restA) * rest.length * 1.5);
+        if (score > bestScore) { bestScore = score; best = [hr].concat(rr); }
+      }
+    }
+    return best || rowsLayout(items, box, g);
+  }
+
+  function layout(S, items, box) {
+    if (!items.length) return [];
+    if (S.mode === 'grid') return gridLayout(items, box, S.gap, S.cols);
+    if (S.mode === 'sunum') return sunumLayout(items, box, S.gap);
+    return rowsLayout(items, box, S.gap);
+  }
+
   /* ---------- çizim ---------- */
   function draw(ctx, S, items, pxPerMm) {
     const [PW, PH] = paperSize(S);
@@ -88,10 +138,15 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, PW * k, PH * k);
     const box = contentBox(S);
-    const rects = !items.length ? [] : S.mode === 'grid' ? gridLayout(items, box, S.gap, S.cols) : rowsLayout(items, box, S.gap);
+    const rects = layout(S, items, box);
+    const tabH = S.labels ? Math.max(4, Math.min(PW, PH) / 105) : 0; // etiket yüksekliği (mm)
+    const tabGap = tabH ? tabH * 0.25 : 0;
+    ctx.imageSmoothingQuality = 'high';
     items.forEach((it, i) => {
       const r = rects[i]; if (!r) return;
-      const dx = r.x * k, dy = r.y * k, dw = r.w * k, dh = r.h * k;
+      const top = it.name && tabH ? tabH + tabGap : 0;
+      const dx = r.x * k, dy = (r.y + top) * k, dw = r.w * k, dh = Math.max(1, (r.h - top) * k);
+      let lx = dx, ly = r.y * k;
       if (S.mode === 'grid' && S.fit === 'cover') {
         const s = Math.max(dw / it.w, dh / it.h);
         const sw = dw / s, sh = dh / s;
@@ -99,14 +154,29 @@
       } else {
         const s = Math.min(dw / it.w, dh / it.h);
         const w = it.w * s, h = it.h * s;
-        ctx.drawImage(it.img, dx + (dw - w) / 2, dy + (dh - h) / 2, w, h);
+        lx = dx + (dw - w) / 2;
+        const iy = dy + (dh - h) / 2;
+        ly = iy - top * k; // etiket görselin hemen üstünde dursun
+        ctx.drawImage(it.img, lx, iy, w, h);
+      }
+      if (top) { // siyah kutu etiket; ilk görselde vurgu rengi
+        const th = tabH * k, fs = th * 0.56;
+        ctx.font = `700 ${fs}px Archivo, system-ui, sans-serif`;
+        const text = it.name.toLocaleUpperCase('tr-TR');
+        const tw = Math.min(dw, ctx.measureText(text).width + th * 0.9);
+        ctx.fillStyle = i === 0 ? '#cfe02b' : '#0e0e0e';
+        ctx.fillRect(lx, ly, tw, th);
+        ctx.fillStyle = i === 0 ? '#0e0e0e' : '#ffffff';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, lx + th * 0.45, ly + th * 0.54, tw - th * 0.9);
+        ctx.textBaseline = 'alphabetic';
       }
     });
     if (!items.length) {
-      ctx.fillStyle = '#b9b2a6';
+      ctx.fillStyle = '#9a9a9a';
       ctx.font = `${Math.max(10, 9 * k)}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillText('Görselleri buraya bırak', PW * k / 2, (box.y + box.h / 2) * k);
+      ctx.fillText('Model, çizim ve görselleri buraya bırak', PW * k / 2, (box.y + box.h / 2) * k);
     }
     ctx.strokeStyle = '#1f1e1c';
     if (S.frame) { ctx.lineWidth = Math.max(1, 0.5 * k); ctx.strokeRect((S.margin / 2) * k, (S.margin / 2) * k, (PW - S.margin) * k, (PH - S.margin) * k); }
@@ -161,21 +231,35 @@
     return new Blob(parts, { type: 'application/pdf' });
   }
 
+  function thumbOf(c) {
+    const t = document.createElement('canvas');
+    t.width = 132; t.height = 96;
+    const x = t.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 132, 96);
+    const s = Math.min(132 / c.width, 96 / c.height);
+    x.drawImage(c, (132 - c.width * s) / 2, (96 - c.height * s) / 2, c.width * s, c.height * s);
+    return t.toDataURL('image/png');
+  }
+
   function mount(root) {
+    const R = EA.render3d;
     const S = load();
-    const items = []; // { id, name, url, img, w, h, span }
+    const items = [];   // { id, kind: 'image'|'model'|'dxf', name, url, img, w, h, span, srcId, o }
+    const sources = {}; // model: { name, meshes, scene, unitMm, yUp } · dxf: { name, paths, layers, unitMm }
     root.innerHTML = `
     <div class="tp">
       <aside class="tp-side">
         <section class="card">
-          <h3><span class="num">1</span>Görseller</h3>
+          <h3><span class="num">1</span>Malzemeler</h3>
           <label class="drop" id="pfDrop">
-            <input type="file" id="pfFile" accept="image/*" multiple hidden>
+            <input type="file" id="pfFile" accept="image/*,.dae,.obj,.stl,.dxf" multiple hidden>
             <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span><b>Render, çizim, eskiz sürükle</b><br><small>PNG · JPG · SVG — birden fazla seçebilirsin</small></span>
+            <span><b>Model, çizim, görsel sürükle</b><br><small>3B model: DAE · OBJ · STL — çizim: DXF — görsel: PNG · JPG · SVG</small></span>
           </label>
+          <div class="pill" id="pfBusy" style="margin-top:8px"></div>
           <div id="pfList" class="thumbs"></div>
-          <p class="hint">Sıra = paftadaki sıra (soldan sağa, yukarıdan aşağı). Görseller kaydedilmez; sayfayı kapatınca yeniden eklemen gerekir.</p>
+          <p class="hint"><b>3B model</b> bırakınca aksonometri, vaziyet ve cepheler kendiliğinden çizilir; <b>⚙</b> ile görünüşü, stili, kesit yerini değiştir, <b>＋</b> ile aynı modelden yeni görünüş (plan, kesit…) ekle. Yazı kutusu paftadaki etikettir.</p>
+          <button class="link" id="pfSample">Örnek modelle dene</button>
         </section>
         <section class="card">
           <h3><span class="num">2</span>Kâğıt</h3>
@@ -190,6 +274,7 @@
         <section class="card">
           <h3><span class="num">3</span>Dizim</h3>
           <select id="pfMode">
+            <option value="sunum">Sunum (ilk görsel büyük)</option>
             <option value="rows">Otomatik satırlar (oranlar korunur)</option>
             <option value="grid">Izgara (eşit hücreler)</option>
           </select>
@@ -197,6 +282,7 @@
             <label>Sütun<select id="pfCols"><option value="0">Otomatik</option>${[1, 2, 3, 4, 5, 6].map(n => `<option>${n}</option>`).join('')}</select></label>
             <label>Hücreye yerleşim<select id="pfFit"><option value="cover">Doldur (kırp)</option><option value="contain">Sığdır</option></select></label>
           </div>
+          <label class="check" style="margin-top:10px"><input type="checkbox" id="pfLabels"> Görsellerin üstüne etiket yaz</label>
         </section>
         <section class="card">
           <h3><span class="num">4</span>Başlık bandı</h3>
@@ -216,12 +302,15 @@
         <div class="sheet-wrap" id="pfWrap"><canvas id="pfCanvas"></canvas></div>
         <p class="hint" id="pfNote"></p>
       </main>
-    </div>`;
+    </div>
+    <div class="modal" id="pfModal" hidden><div class="modal-box"><button class="modal-x" aria-label="Kapat">×</button><div class="modal-body"></div></div></div>`;
     const $ = id => root.querySelector('#' + id);
+    const busy = t => { $('pfBusy').textContent = t || ''; };
 
     function sync() {
       $('pfPaper').value = S.paper; $('pfOrient').value = S.orient; $('pfMargin').value = S.margin; $('pfGap').value = S.gap;
       $('pfFrame').checked = S.frame; $('pfMode').value = S.mode; $('pfCols').value = S.cols; $('pfFit').value = S.fit; $('pfBand').checked = S.band;
+      $('pfLabels').checked = S.labels;
       $('pfGridOpts').hidden = S.mode !== 'grid';
       $('pfFields').hidden = !S.band;
       root.querySelectorAll('[data-f]').forEach(i => { i.value = S.fields[i.dataset.f] || ''; });
@@ -232,8 +321,10 @@
       $('pfList').innerHTML = items.map((it, i) => `
         <div class="thumb" data-id="${it.id}">
           <img src="${it.url}" alt="">
-          <span class="thumb-name" title="${esc(it.name)}">${esc(it.name)}</span>
+          <input class="thumb-name" type="text" value="${esc(it.name)}" title="Paftadaki etiket" aria-label="Etiket">
           <span class="task-btns">
+            ${it.kind !== 'image' ? '<button class="icon" data-ed title="Görünüş ayarları">⚙</button>' : ''}
+            ${it.kind === 'model' ? '<button class="icon" data-add title="Bu modelden yeni görünüş ekle">＋</button>' : ''}
             ${S.mode === 'grid' ? `<button class="icon ${it.span > 1 ? 'on' : ''}" data-span title="Geniş (2 sütun)">⇔</button>` : ''}
             <button class="icon" data-mv="-1" ${i === 0 ? 'disabled' : ''} title="Öne al">↑</button>
             <button class="icon" data-mv="1" ${i === items.length - 1 ? 'disabled' : ''} title="Arkaya al">↓</button>
@@ -259,20 +350,171 @@
 
     function all() { save(S); sync(); renderList(); renderPreview(); }
 
-    async function addFiles(files) {
-      for (const file of files) {
-        if (!/^image\//.test(file.type)) continue;
-        const url = URL.createObjectURL(file);
-        const img = new Image();
-        img.src = url;
-        try { await img.decode(); } catch (e) { URL.revokeObjectURL(url); continue; }
-        items.push({ id: Math.random().toString(36).slice(2), name: file.name, url, img, w: img.naturalWidth || 1000, h: img.naturalHeight || 700, span: 1 });
-      }
-      renderList(); renderPreview();
+    /* ----- model / çizim görünüşleri ----- */
+    function renderItem(it, px, o, src) {
+      o = o || it.o; src = src || sources[it.srcId];
+      if (it.kind === 'model') return R.render(src.scene, Object.assign({}, o, { px }));
+      return R.drawPaths(src.paths, { px, line: o.line, hidden: o.hidden, unitMm: src.unitMm });
+    }
+    function refresh(it) {
+      const c = renderItem(it, FINAL);
+      it.img = c; it.w = c.width; it.h = c.height; it.url = thumbOf(c);
+    }
+    function defaultCut(src, view) {
+      return view === 'plan' ? R.suggestPlanCut(src.scene) : 0.5; // plan: duvarların en iyi kesildiği kot
+    }
+    function labelFor(src, view) {
+      const many = Object.values(sources).filter(s => s.scene).length > 1;
+      return VIEW_LABEL[view] + (many ? ' · ' + src.name : '');
+    }
+    function newModelItem(srcId, view) {
+      const src = sources[srcId];
+      return { id: uid(), kind: 'model', srcId, name: labelFor(src, view), span: 1, o: { view, style: 'maket', cut: defaultCut(src, view), line: 1 } };
     }
 
+    async function addCad(file, unitOverride) {
+      busy(`${file.name} okunuyor…`); await tick();
+      const res = await EA.parsers.parseFile(file);
+      const nTri = res.meshes.reduce((s, m) => s + m.tris.length, 0);
+      const base = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+      if (!nTri && !res.paths.length) throw new Error('içinde çizgi ya da yüzey bulunamadı');
+      const id = uid();
+      if (nTri && nTri >= res.paths.length) {
+        const src = sources[id] = { name: base, meshes: res.meshes, unitMm: unitOverride || res.unitMm || null, yUp: false, scene: null };
+        busy(`${file.name}: model hazırlanıyor (${nTri.toLocaleString('tr-TR')} üçgen)…`); await tick();
+        src.scene = R.prepare(src.meshes, { yUp: false, unitMm: src.unitMm });
+        for (const v of ['aks-os', 'ust', 'on', 'sag']) {
+          busy(`${file.name}: ${VIEW_LABEL[v].toLocaleLowerCase('tr-TR')} çiziliyor…`); await tick();
+          const it = newModelItem(id, v);
+          refresh(it); items.push(it);
+          renderList(); renderPreview();
+        }
+      } else {
+        const layers = Array.from(new Set(res.paths.map(p => p.layer || '0')));
+        sources[id] = { name: base, paths: res.paths.map(p => Object.assign({}, p, { layer: p.layer || '0' })), layers, unitMm: res.unitMm || null };
+        const it = { id: uid(), kind: 'dxf', srcId: id, name: base, span: 1, o: { line: 1, hidden: {} } };
+        refresh(it); items.push(it);
+      }
+    }
+
+    async function addImage(file) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.src = url;
+      try { await img.decode(); } catch (e) { URL.revokeObjectURL(url); throw new Error('görsel açılamadı'); }
+      items.push({ id: uid(), kind: 'image', name: file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '), url, img, w: img.naturalWidth || 1000, h: img.naturalHeight || 700, span: 1 });
+    }
+
+    let working = false;
+    async function addFiles(files, unitOverride) {
+      if (working) return;
+      working = true;
+      const errs = [];
+      for (const file of files) {
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        try {
+          if (['dxf', 'dae', 'obj', 'stl', 'skp'].includes(ext)) await addCad(file, unitOverride);
+          else if (/^image\//.test(file.type) || /^(png|jpe?g|svg|webp|gif|bmp)$/.test(ext)) await addImage(file);
+          else errs.push(`${file.name}: bu dosya türü desteklenmiyor`);
+        } catch (e) { console.error(e); errs.push(`${file.name}: ${e.message}`); }
+      }
+      working = false;
+      busy(''); renderList(); renderPreview();
+      if (errs.length) alert(errs.join('\n'));
+    }
+
+    /* ----- görünüş ayarları penceresi ----- */
+    const modal = $('pfModal');
+    let closeEditor = () => { modal.hidden = true; };
+    function openEditor(it) {
+      const src = sources[it.srcId];
+      const isModel = it.kind === 'model';
+      const d = JSON.parse(JSON.stringify(it.o));
+      const tmp = Object.assign({}, src); // önizleme için kopya: Uygula denene kadar asıl kaynak değişmez
+      const unitOpts = UNITS.slice();
+      if (tmp.unitMm && !unitOpts.some(u => +u[0] === tmp.unitMm)) unitOpts.push([String(tmp.unitMm), `Dosyadaki birim (${tmp.unitMm} mm)`]);
+      const sel = (id, opts, val) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+      modal.querySelector('.modal-body').innerHTML = `
+        <h3>${isModel ? 'Görünüş ayarları' : 'Çizim ayarları'} <span class="tag">${esc(src.name)}</span></h3>
+        <div class="pf-ed">
+          <div class="pf-ed-view"><canvas id="pfeCanvas"></canvas></div>
+          <div class="pf-ed-side">
+            ${isModel ? `
+            <label>Görünüş${sel('pfeView', R.VIEWS, d.view)}</label>
+            <label>Çizim stili${sel('pfeStyle', R.STYLES, d.style)}</label>
+            <label id="pfeCutRow">Kesme konumu <span class="mono" id="pfeCutVal"></span><input type="range" id="pfeCut" min="1" max="99" step="0.5" value="${Math.round(d.cut * 100)}"></label>` : ''}
+            <label>Çizgi kalınlığı${sel('pfeLine', [['0.6', 'İnce'], ['1', 'Normal'], ['1.6', 'Kalın'], ['2.4', 'Çok kalın']], d.line)}</label>
+            <label>${isModel ? 'Model' : 'Çizim'} birimi${sel('pfeUnit', unitOpts, tmp.unitMm || '')}</label>
+            ${isModel ? `<label>Dik eksen${sel('pfeUp', [['z', 'Z yukarı (SketchUp, DAE)'], ['y', 'Y yukarı (bazı OBJ / STL dosyaları)']], tmp.yUp ? 'y' : 'z')}</label>` : `
+            <div><span class="lbl" style="margin-top:0">Katmanlar</span><div class="pf-layers">${src.layers.map((l, i) => `<label class="check"><input type="checkbox" data-layer="${i}" ${d.hidden[l] ? '' : 'checked'}> ${esc(l)}</label>`).join('')}</div></div>`}
+            <p class="hint" id="pfeHint"></p>
+            <div class="row gap-s"><button class="btn" id="pfeOk">Uygula</button><button class="btn ghost" id="pfeCancel">Vazgeç</button></div>
+          </div>
+        </div>`;
+      const q = id => modal.querySelector('#' + id);
+      let timer = 0;
+      function live() {
+        if (isModel) {
+          const cut = R.isCut(d.view);
+          q('pfeCutRow').hidden = !cut;
+          if (cut) {
+            const sc = tmp.scene, ax = d.view === 'plan' ? 2 : d.view === 'kesit-on' ? 1 : 0;
+            const span = sc.max[ax] - sc.min[ax];
+            const dist = d.cut * span; // plan: tabandan yukarı; kesitler: bakılan yüzden içeri
+            q('pfeCutVal').textContent = tmp.unitMm ? `${(dist * tmp.unitMm / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} m ${d.view === 'plan' ? 'yukarıda' : 'içeride'}` : `%${Math.round(d.cut * 100)}`;
+          }
+          q('pfeHint').textContent = cut ? 'Kesilen kapalı gövdeler siyah dolgu, tek yüzeyler kalın çizgi olarak çıkar. Kesit ve planlarda gölge çizilmez.'
+            : R.isAxo(d.view) ? 'Aksonometride ölçek çubuğu çizilmez.' : '';
+        }
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          const c = renderItem(it, LIVE, d, tmp), cv = q('pfeCanvas');
+          if (!cv) return;
+          cv.width = c.width; cv.height = c.height;
+          cv.getContext('2d').drawImage(c, 0, 0);
+        }, 30);
+      }
+      const onInput = e => {
+        const t = e.target;
+        if (t.id === 'pfeView') {
+          d.view = t.value; d.cut = defaultCut(tmp, d.view);
+          q('pfeCut').value = Math.round(d.cut * 100);
+          if (it.name === labelFor(src, it.o.view) || it.name === VIEW_LABEL[it.o.view]) d._name = labelFor(src, d.view); // etiketi elle değiştirmediyse
+        } else if (t.id === 'pfeStyle') d.style = t.value;
+        else if (t.id === 'pfeCut') d.cut = +t.value / 100;
+        else if (t.id === 'pfeLine') d.line = +t.value;
+        else if (t.id === 'pfeUnit') { tmp.unitMm = +t.value || null; if (tmp.scene) tmp.scene.unitMm = tmp.unitMm; }
+        else if (t.id === 'pfeUp') { tmp.yUp = t.value === 'y'; tmp.scene = R.prepare(tmp.meshes, { yUp: tmp.yUp, unitMm: tmp.unitMm }); }
+        else if (t.dataset.layer) d.hidden[src.layers[+t.dataset.layer]] = !t.checked;
+        else return;
+        live();
+      };
+      const body = modal.querySelector('.modal-body');
+      body.oninput = onInput;
+      const restoreUnit = src.unitMm;
+      closeEditor = () => { clearTimeout(timer); if (src.scene) src.scene.unitMm = restoreUnit; modal.hidden = true; body.innerHTML = ''; };
+      q('pfeCancel').onclick = () => closeEditor();
+      q('pfeOk').onclick = async () => {
+        const shared = tmp.unitMm !== src.unitMm || tmp.yUp !== src.yUp; // aynı kaynağın öteki görünüşlerini de etkiler
+        Object.assign(src, tmp);
+        if (src.scene) src.scene.unitMm = src.unitMm;
+        if (d._name) it.name = d._name;
+        delete d._name;
+        it.o = d;
+        clearTimeout(timer); modal.hidden = true; body.innerHTML = '';
+        const todo = shared ? items.filter(x => x.srcId === it.srcId) : [it];
+        for (const x of todo) { busy(`${x.name} çiziliyor…`); await tick(); refresh(x); }
+        busy(''); renderList(); renderPreview();
+      };
+      modal.hidden = false;
+      live();
+    }
+    modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('.modal-x')) closeEditor(); });
+    const onKey = e => { if (e.key === 'Escape' && !modal.hidden) closeEditor(); };
+    document.addEventListener('keydown', onKey);
+
     async function exportAs(kind) {
-      if (!items.length) { alert('Önce görsel ekle.'); return; }
+      if (!items.length) { alert('Önce model, çizim ya da görsel ekle.'); return; }
       const [PW, PH] = paperSize(S);
       let dpi = +$('pfDpi').value;
       const maxPx = 60e6; // tarayıcı bellek sınırı için
@@ -300,13 +542,39 @@
     drop.addEventListener('drop', e => addFiles(Array.from(e.dataTransfer.files)));
     $('pfWrap').addEventListener('dragover', e => e.preventDefault());
     $('pfWrap').addEventListener('drop', e => { e.preventDefault(); addFiles(Array.from(e.dataTransfer.files)); });
-    $('pfList').addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) return;
+    $('pfSample').addEventListener('click', () => addFiles([EA.samples.house3D()], 1000));
+    $('pfList').addEventListener('click', async e => {
+      const b = e.target.closest('button'); if (!b || working) return;
       const i = items.findIndex(x => x.id === b.closest('.thumb').dataset.id);
+      const it = items[i];
       if (b.dataset.mv) { const j = i + +b.dataset.mv; [items[i], items[j]] = [items[j], items[i]]; }
-      else if (b.hasAttribute('data-span')) items[i].span = items[i].span > 1 ? 1 : 2;
-      else if (b.hasAttribute('data-del')) { URL.revokeObjectURL(items[i].url); items.splice(i, 1); }
+      else if (b.hasAttribute('data-span')) it.span = it.span > 1 ? 1 : 2;
+      else if (b.hasAttribute('data-ed')) { openEditor(it); return; }
+      else if (b.hasAttribute('data-add')) {
+        // bu modelde henüz olmayan ilk görünüş: önce plan ve kesitler
+        const used = new Set(items.filter(x => x.srcId === it.srcId).map(x => x.o.view));
+        const next = ['plan', 'kesit-on', 'kesit-yan', 'arka', 'sol', 'aks-ol', 'aks-as', 'aks-al', 'ust', 'on', 'sag', 'aks-os'].find(v => !used.has(v)) || 'plan';
+        const n = newModelItem(it.srcId, next);
+        busy(`${n.name} çiziliyor…`); await tick();
+        refresh(n); busy('');
+        let at = i; while (at + 1 < items.length && items[at + 1].srcId === it.srcId) at++;
+        items.splice(at + 1, 0, n);
+        renderList(); renderPreview();
+        openEditor(n);
+        return;
+      }
+      else if (b.hasAttribute('data-del')) {
+        if (it.kind === 'image') URL.revokeObjectURL(it.url);
+        items.splice(i, 1);
+        if (it.srcId && !items.some(x => x.srcId === it.srcId)) delete sources[it.srcId];
+      }
       renderList(); renderPreview();
+    });
+    $('pfList').addEventListener('input', e => {
+      const t = e.target;
+      if (!t.classList.contains('thumb-name')) return;
+      const it = items.find(x => x.id === t.closest('.thumb').dataset.id);
+      if (it) { it.name = t.value; renderPreview(); }
     });
     root.querySelector('.tp-side').addEventListener('input', e => {
       const t = e.target;
@@ -323,6 +591,7 @@
       else if (t.id === 'pfCols') S.cols = +t.value;
       else if (t.id === 'pfFit') S.fit = t.value;
       else if (t.id === 'pfBand') S.band = t.checked;
+      else if (t.id === 'pfLabels') S.labels = t.checked;
       else return;
       all();
     });
@@ -331,17 +600,22 @@
     const onResize = () => renderPreview();
     window.addEventListener('resize', onResize);
     all();
-    return () => { window.removeEventListener('resize', onResize); items.forEach(it => URL.revokeObjectURL(it.url)); };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (root.isConnected) renderPreview(); });
+    return () => {
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('keydown', onKey);
+      items.forEach(it => { if (it.kind === 'image') URL.revokeObjectURL(it.url); });
+    };
   }
 
   EA.tools = EA.tools || [];
   EA.tools.push({
     id: 'pafta',
     title: 'Pafta Yerleşimi',
-    desc: 'Render ve çizimlerini sürükle, A0–A4 paftaya otomatik diz, başlık bandı ekle; baskıya hazır PDF / PNG al.',
+    desc: 'Modelini, DXF çizimini ve görsellerini bırak: aksonometri, vaziyet, cephe, plan ve kesit kendiliğinden çizilir, A0–A4 paftaya dizilir; baskıya hazır PDF / PNG al.',
     status: 'ready',
     icon: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="24" height="20" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="7" y="9" width="10" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="19" y="9" width="6" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 22h18" stroke="currentColor" stroke-width="1.4"/></svg>',
     mount,
-    _test: { rowsLayout, gridLayout, pdfFromCanvas, draw, paperSize }
+    _test: { rowsLayout, gridLayout, sunumLayout, pdfFromCanvas, draw, paperSize }
   });
 })();
