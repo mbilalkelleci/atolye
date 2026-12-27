@@ -182,7 +182,7 @@
   }
   if (online) {
     setTimeout(checkMessage, 800);
-    setInterval(checkMessage, 2 * 60 * 1000);
+    setInterval(checkMessage, 30 * 1000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkMessage(); });
   }
 
