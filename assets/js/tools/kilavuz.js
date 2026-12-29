@@ -468,9 +468,9 @@
       <p>AutoCAD'e kısa komutlar ekleyen tek bir dosyadır. Araç çubuğu yoktur; komut satırına <code>EA</code> yazarsın, liste çıkar.</p>
       ${steps([
         'Ana sayfadan <b>AutoCAD Eklentisi</b>\'ni aç, <b>Eklentiyi indir (.lsp)</b> düğmesine bas. İnen <code>ebru_atolye.lsp</code> dosyasını <b>silmeyeceğin bir klasöre</b> taşı (ör. Belgeler içinde <b>EbruAtolye</b> diye bir klasör).',
-        'AutoCAD\'de komut satırına <code>APPLOAD</code> yaz, ' + kbd('Enter') + '. Açılan pencerenin sağ altındaki <b>Startup Suite</b> bölümünde <b>Contents…</b> → <b>Add…</b> → dosyayı seç → <b>Close</b>. Böylece AutoCAD her açıldığında eklenti kendiliğinden yüklenir.',
-        'AutoCAD "dosya güvenilir bir konumda değil" diye sorarsa <b>Always Load</b> de.',
-        'Komut satırında <b>Ebru Atölye … yüklendi</b> yazısını görürsün. <code>EA</code> yaz, ' + kbd('Enter') + ': komut listesi çıkar.',
+        'AutoCAD\'de komut satırına <code>APPLOAD</code> yaz, ' + kbd('Enter') + '. Açılan pencerede dosyayı bul, seç ve <b>Load</b> düğmesine bas. AutoCAD "dosya güvenilir bir konumda değil" diye sorarsa <b>Always Load</b> de. Pencerenin altında <i>ebru_atolye.lsp successfully loaded</i> yazar: eklenti şu an yüklendi.',
+        'Her açılışta kendiliğinden yüklensin diye, aynı pencerenin sağ altındaki <b>Startup Suite</b> bölümünde <b>Contents…</b> → <b>Add…</b> → dosyayı bir kez daha seç → <b>Close</b>. (Yalnızca bunu yaparsan eklenti o an değil, AutoCAD\'i kapatıp açınca yüklenir.)',
+        'Pencereleri kapat. Komut satırında <b>Ebru Atölye … yüklendi</b> yazısını görürsün. <code>EA</code> yaz, ' + kbd('Enter') + ': komut satırında komut listesi çıkar.',
         'İlk komutta <b>"Çizimde 1 birim neye eşit?"</b> diye sorar. 5 metrelik bir duvarın çiziminde uzunluğu 500 ise <b>Santimetre</b>, 5000 ise <b>MIlimetre</b>, 5 ise <b>MEtre</b>. Emin değilsen <code>DI</code> (DIST) komutuyla bildiğin bir ölçüyü ölç.'
       ])}
       ${dl([
@@ -610,7 +610,8 @@
       ${tip('Parçaları gerçek ölçüsünde (1/1) çiz; küçültmeyi Lazer Kesim Hazırlayıcı\'daki <b>maket ölçeği</b> yapar. Sonrası için: <a href="#/kilavuz/lazer-ayarlar">Lazer Kesim Hazırlayıcı › Ayarları seç</a>.')}` },
 
     { id: 'ac-sorunlar', group: 'AutoCAD Eklentisi', title: 'Sık karşılaşılan sorunlar', html: faq([
-      ['<code>EA</code> yazınca "Unknown command" diyor', 'Eklenti yüklenmemiş. <code>APPLOAD</code> yaz, dosyayı seç, <b>Load</b>\'a bas. Her açılışta yüklenmesi için aynı pencerede <b>Startup Suite › Contents… › Add…</b> ile ekle. Dosyayı taşıdıysan ya da sildiysen yeniden eklemen gerekir.'],
+      ['<code>EA</code> yazınca hiçbir şey olmuyor ya da "Unknown command" diyor', 'Eklenti o an yüklü değil. Dosyayı yalnızca Startup Suite\'e eklediysen AutoCAD\'i kapatıp aç; ya da beklemeden <code>APPLOAD</code> yaz, dosyayı seç, <b>Load</b>\'a bas. Yüklendiğini anlamak için komut satırına <code>(princ ea:surum)</code> yazıp ' + kbd('Enter') + '\'a bas: sürüm numarası çıkıyorsa yüklüdür, <code>nil</code> çıkıyorsa değildir. Dosyayı taşıdıysan ya da sildiysen yeniden eklemen gerekir.'],
+      ['Eklenti yüklü ama <code>EA</code> yazınca liste göremiyorum', 'Liste bir pencere olarak değil, ekranın altındaki <b>komut satırında</b> çıkar: <code>Hangisi? [Temizle/Katman/Duvar/…]</code>. Komut satırı kapalıysa ' + kbd('Ctrl') + '+' + kbd('9') + ' ile aç.'],
       ['Yüklerken güvenlik uyarısı çıkıyor', '<b>Always Load</b> de. Hiç sormasın istersen: <code>OPTIONS</code> → <b>Files</b> → <b>Trusted Locations</b> → dosyanın durduğu klasörü ekle.'],
       ['AutoCAD LT kullanıyorum, yüklenmiyor', 'AutoCAD LT\'de LISP desteği 2024 sürümüyle geldi. Daha eski LT sürümlerinde eklenti çalışmaz.'],
       ['Duvar çok kalın / çok ince çıktı', 'Çizim birimi yanlış seçilmiş. <code>U</code> ile geri al, <code>EABIRIM</code> yaz ve doğru birimi seç (5 m\'lik duvar çizimde 500 ise cm, 5000 ise mm, 5 ise m).'],

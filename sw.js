@@ -1,6 +1,6 @@
 /* Servis çalışanı: önce ağdan en yeni sürümü al, internet yoksa kayıtlı kopyayı aç.
    CACHE adı yayinla.ps1 tarafından her yayında otomatik değiştirilir. */
-const CACHE = 'atolye-2026.12.29-0645';
+const CACHE = 'atolye-2026.12.29-0654';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './version.json',
   './assets/style.css',

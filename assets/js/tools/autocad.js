@@ -51,11 +51,11 @@
         <h3>Kurulum (bir kez)</h3>
         <ol class="su-steps">
           <li>Yukarıdaki düğmeyle <code>ebru_atolye.lsp</code> dosyasını indir ve <b>silmeyeceğin bir klasöre</b> koy (ör. Belgeler › EbruAtolye). AutoCAD dosyayı her açılışta oradan okur.</li>
-          <li>AutoCAD'de komut satırına <code>APPLOAD</code> yaz, Enter'a bas. Açılan pencerenin sağ altındaki <b>Startup Suite</b> bölümünde <b>Contents…</b> düğmesine, sonra <b>Add…</b> düğmesine bas ve dosyayı seç. <b>Close</b> ile kapat.</li>
-          <li>AutoCAD "dosya güvenilir bir konumda değil" diye sorarsa <b>Always Load</b> (Her zaman yükle) de.</li>
-          <li>Komut satırına <code>EA</code> yaz, Enter'a bas: komut listesi çıkar. İstediğinin üstüne tıkla ya da büyük yazılmış harfini yaz.</li>
+          <li>AutoCAD'de komut satırına <code>APPLOAD</code> yaz, Enter'a bas. Açılan pencerede dosyayı bul, seç ve <b>Load</b> düğmesine bas. AutoCAD "dosya güvenilir bir konumda değil" diye sorarsa <b>Always Load</b> (Her zaman yükle) de. Pencerenin altında <i>ebru_atolye.lsp successfully loaded</i> yazar.</li>
+          <li>Her açılışta kendiliğinden yüklensin diye, aynı pencerenin sağ altındaki <b>Startup Suite</b> bölümünde <b>Contents…</b> düğmesine, sonra <b>Add…</b> düğmesine bas ve dosyayı bir kez daha seç. <b>Close</b> ile pencereleri kapat.</li>
+          <li>Komut satırında <b>Ebru Atölye … yüklendi</b> yazısını görürsün. <code>EA</code> yaz, Enter'a bas: komut satırında komut listesi çıkar. İstediğinin üstüne tıkla ya da büyük yazılmış harfini yaz.</li>
         </ol>
-        <p class="hint">Yalnızca denemek için: dosyayı sürükleyip açık çizimin üstüne bırakman yeter; o oturum boyunca çalışır. Güncellemeler kendiliğinden gelir: yeni sürüm çıkınca AutoCAD açılışta komut satırında haber verir, <code>EAGUNCELLE</code> yazman yeterli.</p>
+        <p class="hint"><b>EA yazınca "Unknown command" diyorsa</b> eklenti o an yüklü değildir: Startup Suite'e eklemek dosyayı hemen yüklemez, AutoCAD'i kapatıp açınca yükler. Beklemeden yüklemek için <code>APPLOAD</code> › dosyayı seç › <b>Load</b>. Yalnızca denemek için: dosyayı sürükleyip açık çizimin üstüne bırakman yeter; o oturum boyunca çalışır. Güncellemeler kendiliğinden gelir: yeni sürüm çıkınca AutoCAD açılışta komut satırında haber verir, <code>EAGUNCELLE</code> yazman yeterli.</p>
       </section>
 
       <section class="card">
