@@ -23,6 +23,14 @@ Eklentinin kaynak kodu `sketchup/kaynak/` klasöründe. Eklentide değişiklik y
 2. `sketchup/surum-notlari.txt` dosyasına yenilikleri yaz.
 3. `yayinla.cmd` dosyasına çift tıkla. Paket kendiliğinden hazırlanır. SketchUp açılışta Ebru'ya yeni sürümü haber verir ve "Evet" deyince kurar.
 
+### AutoCAD eklentisi güncellemesi
+Eklentinin kaynak kodu `autocad/kaynak/ebru_atolye.lsp` (Türkçe harfli, UTF-8). Ebru'nun indirdiği dosya `autocad/ebru_atolye.lsp`'dir; yayınlarken kaynaktan kendiliğinden üretilir (Türkçe harfler `\U+XXXX` biçimine çevrilir), elle düzenleme.
+1. `autocad/kaynak/ebru_atolye.lsp` içindeki `(setq ea:surum "1.0.0")` numarasını artır.
+2. `autocad/surum-notlari.txt` dosyasına yenilikleri yaz.
+3. `yayinla.cmd` dosyasına çift tıkla. AutoCAD günde bir kez yeni sürüme bakar, komut satırında haber verir; Ebru `EAGUNCELLE` yazınca kurulur (dosyayı yeniden indirmesi gerekmez).
+
+Değişiklikten sonra denemek için (AutoCAD gerekmez): `python autocad\sinama\test_acad.py autocad\ebru_atolye.lsp <geçici klasör>` eklentiyi küçük bir AutoLISP taklitçisinde çalıştırıp duvar, kapı, pafta, PDF ve lazer çıktısını denetler. Gerçek AutoCAD'in yerini tutmaz.
+
 ## Araç 1 · Lazer Kesim Hazırlayıcı
 
 1. Rhino'da parçaları seç, **Dosya › Seçileni Dışa Aktar**

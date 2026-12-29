@@ -138,12 +138,12 @@ code { font-family: var(--mono); font-size: .88em; background: var(--surface-2);
 .tile.t-lazer .iso { width: 70%; max-height: 64%; }
 .tile.t-lazer p { max-width: 40ch; font-size: 14px; }
 .tile.t-sketchup { grid-column: 7 / 10; }
-.tile.t-model { grid-column: 10 / 13; }
-.tile.t-olcek { grid-column: 7 / 10; }
-.tile.t-planlayici { grid-column: 10 / 13; }
-.tile.t-pafta, .tile.t-maliyet, .tile.t-kilavuz { grid-column: span 4; }
-.tile.t-olcek .iso, .tile.t-planlayici .iso, .tile.t-sketchup .iso, .tile.t-model .iso { width: 58%; max-height: 46%; }
-.tile.t-olcek p, .tile.t-planlayici p, .tile.t-sketchup p, .tile.t-model p { max-width: 100%; }
+.tile.t-autocad { grid-column: 10 / 13; }
+.tile.t-model { grid-column: 7 / 10; }
+.tile.t-olcek { grid-column: 10 / 13; }
+.tile.t-planlayici, .tile.t-pafta, .tile.t-maliyet, .tile.t-kilavuz { grid-column: span 3; }
+.tile:not(.t-lazer) .iso { width: 58%; max-height: 46%; }
+.tile:not(.t-lazer) p { max-width: 100%; }
 .home-foot { margin-top: 18px; padding-top: 10px; border-top: 2px solid var(--rule); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font: 400 11px var(--mono); color: var(--ink-3); }
 
 /* iso diyagram renkleri */
@@ -484,7 +484,9 @@ kbd { font: 500 .82em var(--mono); padding: 1px 6px; border: 1px solid var(--ink
 .su-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
 .su-grid .su-feat { background: var(--surface-2); border: 0; padding: 16px; }
 .su-feat { display: flex; gap: 14px; align-items: flex-start; }
-.su-feat img { flex: none; background: #fff; padding: 4px; outline: 1px solid var(--ink); }
+.su-feat img, .su-feat .ac-ico { flex: none; background: #fff; padding: 4px; outline: 1px solid var(--ink); box-sizing: content-box; }
+.su-feat .tag-s code { font-weight: 600; }
+.ac-p { margin: 6px 0 0; color: var(--ink-2); max-width: 86ch; }
 .su-feat h4 { margin: 2px 0 4px; font-size: 18px; font-weight: 700; font-stretch: 78%; text-transform: uppercase; }
 .su-feat p { margin: 0 0 8px; color: var(--ink-2); font-size: 13px; }
 .tag-s { font: 400 11px var(--mono); color: var(--ink-3); display: block; }
@@ -518,7 +520,7 @@ kbd { font: 500 .82em var(--mono); padding: 1px 6px; border: 1px solid var(--ink
   .b-info { order: 2; grid-column: 1 / -1; grid-row: auto; border-left: 0; border-top: 2px solid var(--rule); padding: 14px 0 0; }
   .tile { order: 3; }
   .tile.t-lazer { grid-column: 1 / -1; grid-row: auto; min-height: 300px; }
-  .tile.t-sketchup, .tile.t-model, .tile.t-olcek, .tile.t-planlayici, .tile.t-pafta, .tile.t-maliyet, .tile.t-kilavuz { grid-column: span 6; }
+  .tile.t-sketchup, .tile.t-autocad, .tile.t-model, .tile.t-olcek, .tile.t-planlayici, .tile.t-pafta, .tile.t-maliyet, .tile.t-kilavuz { grid-column: span 6; }
 }
 @media (max-width: 900px) {
   .topbar { padding: 0 16px; }
@@ -545,7 +547,7 @@ kbd { font: 500 .82em var(--mono); padding: 1px 6px; border: 1px solid var(--ink
   .sheets { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
-  .tile.t-sketchup, .tile.t-model, .tile.t-olcek, .tile.t-planlayici, .tile.t-pafta, .tile.t-maliyet, .tile.t-kilavuz { grid-column: 1 / -1; }
+  .tile.t-sketchup, .tile.t-autocad, .tile.t-model, .tile.t-olcek, .tile.t-planlayici, .tile.t-pafta, .tile.t-maliyet, .tile.t-kilavuz { grid-column: 1 / -1; }
   .tile { min-height: 210px; }
   .tile.t-lazer h2 { font-size: 32px; }
   .b-hero { min-height: 240px; }

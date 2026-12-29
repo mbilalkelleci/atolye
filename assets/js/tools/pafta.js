@@ -1023,6 +1023,7 @@ TASARIM İLKELERİ
   EA.tools.push({
     id: 'pafta',
     title: 'Pafta Yerleşimi',
+    kisa: 'Model, çizim ve görsellerden baskıya hazır pafta; istersen Claude dizsin.',
     desc: 'Modelini, DXF çizimini ve görsellerini bırak: görünüşler kendiliğinden çizilir. Nasıl bir pafta istediğini yaz, Claude dizsin; baskıya hazır PDF / PNG al.',
     status: 'ready',
     icon: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="24" height="20" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="7" y="9" width="10" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="19" y="9" width="6" height="8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 22h18" stroke="currentColor" stroke-width="1.4"/></svg>',

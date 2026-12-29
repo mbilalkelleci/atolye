@@ -176,6 +176,7 @@
   EA.tools.push({
     id: 'maliyet',
     title: 'Malzeme & Maliyet',
+    kisa: 'Malzeme, lazer ve diğer giderler: toplamı kesimden önce bil.',
     desc: 'Lazer işinden plaka sayısı ve kesim süresini al; malzeme, lazer ve diğer giderlerle toplamı kesimden önce bil.',
     status: 'ready',
     icon: '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="4" width="20" height="24" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="7" width="14" height="5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 16h2M15 16h2M20 16h2M10 20h2M15 20h2M20 20h2M10 24h2M15 24h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',

@@ -87,6 +87,37 @@
       <text x="345" y="178" class="k-t2">denizlik: duvarın altından ölçülür</text><text x="345" y="196" class="k-t2">(kapıda 0 = yerden başlar)</text>
     </svg>`,
 
+    acKapi: `<svg viewBox="0 0 600 215" class="k-fig" role="img" aria-label="Kapı açma: iki tıklama">
+      <g stroke="currentColor" stroke-width="1.6" fill="none">
+        <path d="M30 50 h240 M30 70 h240"/>
+        <path d="M330 50 h80 M490 50 h80 M330 70 h80 M490 70 h80 M410 50 v20 M490 50 v20"/>
+      </g>
+      <g stroke="var(--cut)" stroke-width="1.6" fill="none"><path d="M410 70 v80"/><path d="M410 150 A80 80 0 0 0 490 70" stroke-dasharray="5 4"/></g>
+      <g font-family="monospace" font-size="11" font-weight="700" text-anchor="middle">
+        <circle cx="150" cy="70" r="9" fill="var(--accent)"/><text x="150" y="74" fill="#0e0e0e">1</text>
+        <circle cx="436" cy="102" r="9" fill="var(--accent)"/><text x="436" y="106" fill="#0e0e0e">2</text>
+      </g>
+      <path d="M285 60 h30" stroke="var(--ink-2)" stroke-width="1.5" marker-end="url(#ok3)"/>
+      <text x="150" y="110" text-anchor="middle" class="k-t"><tspan font-weight="700">1</tspan> · duvarın bir yüz çizgisine tıkla</text>
+      <text x="150" y="126" text-anchor="middle" class="k-t2">tıkladığın yer kapının ortası olur</text>
+      <text x="450" y="182" text-anchor="middle" class="k-t"><tspan font-weight="700">2</tspan> · kapının açılacağı tarafta,</text>
+      <text x="450" y="198" text-anchor="middle" class="k-t2">menteşenin olacağı köşeye yakın tıkla</text>
+      <defs><marker id="ok3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--ink-2)"/></marker></defs>
+    </svg>`,
+
+    acPafta: `<svg viewBox="0 0 600 240" class="k-fig" role="img" aria-label="Pafta çerçevesi">
+      <rect x="30" y="20" width="300" height="200" fill="var(--surface)" stroke="var(--ink-3)" stroke-dasharray="5 4"/>
+      <rect x="40" y="30" width="280" height="180" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <g fill="none" stroke="currentColor" stroke-width="1.2"><rect x="200" y="178" width="120" height="32"/><path d="M200 192 h120 M200 201 h120 M260 192 v18"/></g>
+      <g fill="var(--part)" stroke="currentColor" stroke-width="1.3"><path d="M70 60 h130 v90 h-130 z M80 70 v70 h110 v-70 z" fill-rule="evenodd"/></g>
+      <path d="M135 70 v70" stroke="currentColor" stroke-width="1.3"/>
+      <g stroke="var(--ink-2)" stroke-dasharray="3 3" fill="none"><path d="M30 40 Q 200 -10 360 44"/><path d="M320 100 Q 340 96 360 94"/><path d="M320 194 Q 340 160 360 146"/></g>
+      <text x="366" y="42" class="k-t"><tspan font-weight="700">Kâğıt kenarı</tspan> (ince, gri)</text><text x="366" y="58" class="k-t2">kâğıdın bittiği yer; PDF alırken buna tıklarsın</text>
+      <text x="366" y="92" class="k-t"><tspan font-weight="700">Çerçeve</tspan></text><text x="366" y="108" class="k-t2">kâğıt kenarından 1 cm içeride</text>
+      <text x="366" y="144" class="k-t"><tspan font-weight="700">Künye</tspan></text><text x="366" y="160" class="k-t2">proje adı · adın · ders · ölçek · tarih</text>
+      <text x="366" y="200" class="k-t2">Çizimini çerçevenin içine taşı (MOVE).</text><text x="366" y="216" class="k-t2">Sığmıyorsa ölçeği ya da kâğıdı büyüt.</text>
+    </svg>`,
+
     sahneler: `<svg viewBox="0 0 640 70" class="k-fig" role="img" aria-label="Sahne sekmeleri">
       ${['Perspektif', 'Aksonometri', 'Plan', 'Ön Görünüş', 'Arka Görünüş', 'Sol Görünüş', 'Sağ Görünüş'].map((t, i) => `
         <rect x="${8 + i * 90}" y="20" width="84" height="28" rx="4" fill="${i === 2 ? 'var(--accent)' : 'var(--surface)'}" stroke="var(--line-2)"/>
@@ -430,6 +461,168 @@
       ['Plan sahnesinde kesit görünmüyor', 'Kesit yüksekliği bina yüksekliğinden fazla ya da zeminin altında olabilir. Komutu tekrar çalıştırıp yüksekliği (modelin en alt noktasından itibaren cm) düzelt.'],
       ['Görseller kaydedilmedi', 'Kaydederken SketchUp\'a dokunmamak önemli. Klasör adında özel karakterler varsa başka bir klasör dene (ör. Masaüstü).'],
       ['Bir hata mesajı çıktı', 'Yaptığın işlem kendiliğinden geri alınır, modelin bozulmaz. <code>Window › Ruby Console</code>\'u aç; "[Ebru Atölye]" ile başlayan satırların ekran görüntüsünü uygulamayı sana kuran kişiye gönder.']
+    ]) },
+
+    /* ---------------- AUTOCAD ---------------- */
+    { id: 'autocad', group: 'AutoCAD Eklentisi', title: 'Kurulum ve ilk kullanım', html: `
+      <p>AutoCAD'e kısa komutlar ekleyen tek bir dosyadır. Araç çubuğu yoktur; komut satırına <code>EA</code> yazarsın, liste çıkar.</p>
+      ${steps([
+        'Ana sayfadan <b>AutoCAD Eklentisi</b>\'ni aç, <b>Eklentiyi indir (.lsp)</b> düğmesine bas. İnen <code>ebru_atolye.lsp</code> dosyasını <b>silmeyeceğin bir klasöre</b> taşı (ör. Belgeler içinde <b>EbruAtolye</b> diye bir klasör).',
+        'AutoCAD\'de komut satırına <code>APPLOAD</code> yaz, ' + kbd('Enter') + '. Açılan pencerenin sağ altındaki <b>Startup Suite</b> bölümünde <b>Contents…</b> → <b>Add…</b> → dosyayı seç → <b>Close</b>. Böylece AutoCAD her açıldığında eklenti kendiliğinden yüklenir.',
+        'AutoCAD "dosya güvenilir bir konumda değil" diye sorarsa <b>Always Load</b> de.',
+        'Komut satırında <b>Ebru Atölye … yüklendi</b> yazısını görürsün. <code>EA</code> yaz, ' + kbd('Enter') + ': komut listesi çıkar.',
+        'İlk komutta <b>"Çizimde 1 birim neye eşit?"</b> diye sorar. 5 metrelik bir duvarın çiziminde uzunluğu 500 ise <b>Santimetre</b>, 5000 ise <b>MIlimetre</b>, 5 ise <b>MEtre</b>. Emin değilsen <code>DI</code> (DIST) komutuyla bildiğin bir ölçüyü ölç.'
+      ])}
+      ${dl([
+        ['<code>EA</code>', 'Komut listesi. Aşağıdakilerin hepsine buradan da ulaşırsın.'],
+        ['<code>EATEMIZLE</code>', 'Çizimi temizle'],
+        ['<code>EAKATMAN</code>', 'Hazır mimari katmanları kur'],
+        ['<code>EADUVAR</code>', 'Çizgilerden çift çizgili duvar çiz'],
+        ['<code>EAKAPI</code> · <code>EAPENCERE</code>', 'Duvarda kapı / pencere aç'],
+        ['<code>EAALAN</code>', 'Odaların alanını m² olarak yaz'],
+        ['<code>EAPAFTA</code> · <code>EAPDF</code>', 'Pafta çerçevesi çiz · ölçekli PDF al'],
+        ['<code>EALAZER</code>', 'Lazer kesim için mm ölçülü DXF kaydet'],
+        ['<code>EABIRIM</code>', 'Çizim birimini değiştir (cm / mm / m)'],
+        ['<code>EAGUNCELLE</code> · <code>EAYARDIM</code>', 'Yeni sürümü kur · bu kılavuzu aç']
+      ])}
+      ${tip('Sorular komut satırında çıkar. Köşeli parantez içindeki seçeneklere <b>fareyle tıklayabilir</b> ya da büyük yazılmış harfini yazabilirsin (ör. <code>[Ortada/Ic/Dis]</code> için <code>I</code>). <code>&lt;20&gt;</code> gibi sivri parantez içindeki değer son kullandığındır; ' + kbd('Enter') + ' ile aynen kabul edilir.')}
+      ${tip('Ölçüler hep <b>cm</b> sorulur, çizimin mm ya da m olsa bile. Her komut tek bir geri alma adımıdır: beğenmezsen <code>U</code> yaz, ' + kbd('Enter') + '. Yarıda bırakmak için ' + kbd('Esc') + '.')}
+      ${tip('Yalnızca denemek istersen kurulum yapmadan da olur: dosyayı sürükleyip açık çizimin üstüne bırak; AutoCAD\'i kapatana kadar çalışır.')}
+      ${warn('Eklenti AutoLISP ile yazıldı: <b>AutoCAD 2015 ve sonrasında</b> çalışır. <b>AutoCAD LT</b>\'de yalnızca 2024 ve sonraki sürümler LISP çalıştırır; daha eski LT sürümlerinde yüklenmez.')}` },
+
+    { id: 'ac-temizle', group: 'AutoCAD Eklentisi', title: 'Çizimi temizle', html: `
+      <p><b>Ne zaman?</b> Başkasından gelen ya da uzun süredir üstünde çalıştığın bir çizimde; tarama (hatch) tutmuyorsa, çizgiler baskıda kalın çıkıyorsa, dosya ağırlaştıysa, lazere göndermeden önce.</p>
+      ${steps([
+        '<code>EATEMIZLE</code> yaz, ' + kbd('Enter') + '.',
+        'Yalnızca bir kısmı temizlemek için o kısmı seç, ' + kbd('Enter') + '. <b>Tüm çizim</b> için hiçbir şey seçmeden ' + kbd('Enter') + '.',
+        'Üç soruya <b>Evet / Hayir</b> de (' + kbd('Enter') + ' = sivri parantezdeki cevap).',
+        'Bitince ne yapıldığını gösteren bir özet çıkar.'
+      ])}
+      ${dl([
+        ['Kopyalar ve sıfır uzunluklu çizgiler', 'Aynı katmanda tam üst üste çizilmiş çizgi, çoklu çizgi, çember, yay, yazı ve blokların fazlasını siler (ters yönde çizilmiş aynı çizgi de kopya sayılır). Uzunluğu sıfır olan çizgileri ve boş yazıları da siler. Farklı katmandaki üst üste çizgilere dokunmaz.'],
+        ['Yükseklikleri sıfırla (Z = 0)', 'Yanlışlıkla havada kalmış çizgileri zemine indirir. Çizgiler uç uca görünüp de birleşmiyorsa, tarama "kapalı alan bulunamadı" diyorsa çoğu zaman nedeni budur. Çizimde 3B model varsa <b>Hayir</b> bırak.'],
+        ['Kullanılmayanları sil', 'Çizimde artık kullanılmayan katman, blok, çizgi tipi ve stilleri siler (PURGE). Dosya küçülür.']
+      ])}
+      ${tip('Z sorusuna Hayir desen bile özet, yüksekliği sıfır olmayan nesne varsa sayısını söyler.')}` },
+
+    { id: 'ac-katman', group: 'AutoCAD Eklentisi', title: 'Katmanları kur', html: `
+      <p>Boş bir çizime başlarken mimari katmanları tek komutla ekler. Var olan katmanlarına dokunmaz; aynı adda katman varsa onu olduğu gibi bırakır.</p>
+      ${steps(['<code>EAKATMAN</code> yaz, ' + kbd('Enter') + '. Katmanlar eklenir, özet çıkar.'])}
+      ${dl([
+        ['DUVAR · KOLON', 'Kesilen yapı elemanları: en kalın çizgi (0,50 mm).'],
+        ['GORUNUS · PAFTA', 'Kesilmeyen ama görünen kenarlar (0,25 mm) · pafta çerçevesi (0,35 mm).'],
+        ['KAPI · PENCERE · MERDIVEN · YAZI', 'İnce çizgi (0,18 mm).'],
+        ['OLCU · MOBILYA · AKS · TARAMA', 'En ince çizgiler (0,13 – 0,05 mm).'],
+        ['LAZER-KESIM · LAZER-KAZIMA', 'Lazer dosyası hazırlarken kesilecek ve kazınacak çizgileri ayırmak için. Lazer Kesim Hazırlayıcı bu adları tanır.']
+      ])}
+      ${tip('Çizgi kalınlıkları katmana bağlıdır ve baskıda (PDF) görünür. Ekranda da görmek için AutoCAD penceresinin altındaki <b>LWT</b> (Lineweight) düğmesini aç.')}` },
+
+    { id: 'ac-duvar', group: 'AutoCAD Eklentisi', title: 'Çizgilerden duvar çiz', html: `
+      <p>Tek çizgiyle çizdiğin planı, verdiğin kalınlıkta çift çizgili duvarlara çevirir. Köşeler gönyeli birleşir; bir duvarın ötekine dayandığı (T) ve kesiştiği (+) yerler kendiliğinden açılır.</p>
+      ${steps([
+        'Planı tek çizgiyle çiz: <b>Line</b> ya da <b>Polyline</b>. Ara duvarların uçları dayandıkları duvarın çizgisine <b>değsin</b> (Osnap açık olsun).',
+        '<code>EADUVAR</code> yaz, ' + kbd('Enter') + '. Duvar olacak çizgileri seç, ' + kbd('Enter') + '.',
+        '<b>Duvar kalınlığı</b>nı cm olarak yaz (ör. <code>20</code>).',
+        '<b>Seçtiğin çizgi duvarın neresinde?</b> sorusuna <b>Ortada / Ic / Dis</b> de.',
+        '<b>Duvar yüksekliği</b>: yalnızca plan çiziyorsan <code>0</code>. Bir değer yazarsan çizgiler o kadar yükseltilir (3B görünümde duvar gibi durur).',
+        '<b>Seçtiğin çizgiler silinsin mi?</b> Aks çizgilerin kalsın istiyorsan Hayir.'
+      ])}
+      ${D.hiza}
+      ${dl([
+        ['Ortada', 'Aks çizgisi üzerinden çizdiysen. Duvar çizginin iki yanına eşit kalınlaşır.'],
+        ['Dis (çizgi dış yüzde)', 'Binanın dış hattını çizdiysen: duvar içeri doğru kalınlaşır, dış ölçü korunur.'],
+        ['Ic (çizgi iç yüzde)', 'Odanın iç ölçüsünü çizdiysen: oda ölçüsü korunur, duvar dışarı doğru kalınlaşır.']
+      ])}
+      ${tip('Ic / Dis seçeneğinde iki oda arasında kalan <b>ara duvarlar</b> çizginin iki yanına eşit kalınlaşır; yalnızca dışarıya bakan duvarlar tek yana kayar.')}
+      ${tip('Farklı kalınlıklar için komutu iki kez çalıştır: önce dış duvarları seç (20 cm), sonra bölme duvarları (10 cm).')}
+      ${warn('Duvarlar <b>DUVAR</b> katmanına ayrı ayrı düz çizgiler olarak çizilir (kapı ve pencere açabilmek için). Yaylı polyline parçaları düz çizgi sayılır; kavisli duvarı elle <code>OFFSET</code> ile çiz.')}` },
+
+    { id: 'ac-kapi', group: 'AutoCAD Eklentisi', title: 'Kapı ve pencere aç', html: `
+      <p>Çift çizgili bir duvara tıklayarak boşluk açar; duvarın iki yüzünü keser, yan çizgileri kapatır. Kapıda kanat ve açılma yayını, pencerede plan çizgilerini de çizer.</p>
+      ${D.acKapi}
+      ${steps([
+        '<code>EAKAPI</code> (ya da <code>EAPENCERE</code>) yaz, ' + kbd('Enter') + '.',
+        '<b>Genişliği</b> cm olarak yaz (kapı için 90, pencere için 120 hazır gelir).',
+        'Duvarın <b>bir yüz çizgisine</b>, kapının / pencerenin ortası olacak yere tıkla.',
+        'Yalnızca kapıda: kapının <b>açılacağı tarafta, menteşenin olacağı köşeye yakın</b> bir yere tıkla. Sembol istemiyorsan (yalnızca boşluk) ' + kbd('Enter') + '.',
+        'Sıradaki kapı için başka bir duvara tıkla. Bitince ' + kbd('Enter') + '.'
+      ])}
+      ${dl([
+        ['Kapı', 'Kanat çizgisi ve 90° açılma yayı <b>KAPI</b> katmanına çizilir.'],
+        ['Pencere', 'Duvarın iki yüzü boyunca iki çizgi ve ortada cam çizgisi <b>PENCERE</b> katmanına çizilir.'],
+        ['Hangi duvarlarda çalışır?', 'İki yüzü de düz <b>çizgi</b> (Line) olan, kalınlığı 3–100 cm arası duvarlarda. <code>EADUVAR</code> ile çizilenler böyledir. Polyline ile çizilmiş duvarı önce <code>X</code> (EXPLODE) ile patlat.']
+      ])}
+      ${tip('Tam yerine oturtmak için: tıklamadan önce Osnap\'i kullan (ör. <b>Midpoint</b> ile duvarın ortası) ya da önce bir yardımcı çizgi çizip kesişimine tıkla.')}
+      ${tip('Her kapı / pencere ayrı bir geri alma adımıdır: <code>U</code> yalnızca son açtığını geri alır.')}` },
+
+    { id: 'ac-alan', group: 'AutoCAD Eklentisi', title: 'Alanları yaz', html: `
+      <p>Odaların alanını hesaplayıp ortalarına <b>m²</b> olarak yazar; toplamı komut satırında verir.</p>
+      ${steps([
+        'Her oda için kapalı bir çoklu çizgi gerekir. En kolayı: <code>BO</code> (BOUNDARY) yaz, ' + kbd('Enter') + ' → <b>Pick Points</b> → odaların içine birer kez tıkla → ' + kbd('Enter') + '. AutoCAD her odanın sınırını kendisi çizer.',
+        '<code>EAALAN</code> yaz, ' + kbd('Enter') + '. Oda sınırlarını seç, ' + kbd('Enter') + '.',
+        '<b>Yazı yüksekliği</b>ni cm olarak yaz: 1/100 pafta için 20–25, 1/50 için 10–12, 1/200 için 40–50.'
+      ])}
+      ${tip('Yazılar <b>YAZI</b> katmanına gelir; yerini beğenmediğini tutup taşıyabilirsin. <code>BO</code> ile oluşan sınır çizgilerini işin bitince silebilir ya da ayrı bir katmana alıp kapatabilirsin.')}
+      ${warn('Kapı boşluğu açık olan odada <code>BO</code> sınır bulamaz ("Valid hatch boundary not found"). Kapı eşiğine geçici bir çizgi çiz ya da alanları kapıları açmadan önce yazdır.')}` },
+
+    { id: 'ac-pafta', group: 'AutoCAD Eklentisi', title: 'Pafta çerçevesi çiz', html: `
+      <p>Model sekmesinde, çiziminin üstüne <b>seçtiğin ölçekteki kâğıdı</b> çizer: kâğıt kenarı, çerçeve ve künye. Çizimin o kâğıda o ölçekte sığıyor mu, baskıdan önce görürsün. Layout / viewport ayarlarıyla uğraşmazsın.</p>
+      ${D.acPafta}
+      ${steps([
+        '<code>EAPAFTA</code> yaz, ' + kbd('Enter') + '.',
+        '<b>Kâğıt</b> (A0–A4), <b>Yön</b> (Yatay / Dikey) ve <b>Ölçek</b>i seç. Ölçek için yalnızca paydayı yaz: 1/100 için <code>100</code>.',
+        '<b>Proje adı</b>, <b>adın soyadın</b> ve <b>ders / stüdyo</b>yu yaz. Boş bırakmak için ' + kbd('Enter') + '.',
+        'Paftanın <b>sol alt köşesi</b> için boş bir yere tıkla.',
+        'Çizimini (<code>M</code> · MOVE ile) çerçevenin içine taşı ve yerleştir.'
+      ])}
+      ${tip('Aynı çizimde birden çok pafta kurabilirsin: plan için bir A1, kesitler için yanına bir A1 daha. Her biri kendi ölçeğini hatırlar.')}
+      ${tip('Künyedeki yazılar normal yazıdır; çift tıklayıp düzeltebilirsin. Yazı tipi Arial\'dir, Türkçe harfler sorunsuz çıkar.')}
+      ${warn('Farklı ölçekte iki çizim (ör. 1/100 plan ve 1/20 detay) aynı paftada olacaksa detayı <code>SC</code> (SCALE) ile 5 kat büyütüp koyman gerekir; ya da paftayı Atölye\'deki <b>Pafta Yerleşimi</b> aracında birleştir.')}` },
+
+    { id: 'ac-pdf', group: 'AutoCAD Eklentisi', title: 'Ölçekli PDF al', html: `
+      <p>Kurduğun paftayı tam ölçeğinde PDF yapar. Kâğıt boyutu, yön ve ölçek çerçeveden okunur.</p>
+      ${steps([
+        '<code>EAPDF</code> yaz, ' + kbd('Enter') + '.',
+        'Pafta çerçevesinin <b>dış kenarına</b> (en dıştaki ince gri kâğıt kenarına) tıkla.',
+        '<b>Çizgiler</b>: <b>Siyah</b> (her renk siyah basılır; teslim paftası için) ya da <b>Renkli</b>.',
+        'PDF, çizim dosyanın <b>yanına</b> kaydedilir; adı ve yeri bir pencerede gösterilir (ör. <code>proje-A1-20270114-153000.pdf</code>).'
+      ])}
+      ${dl([
+        ['Çerçevesiz PDF', 'İlk soruda ' + kbd('Enter') + '\'a bas, basılacak alanın iki köşesini göster, kâğıdı ve ölçeği seç.'],
+        ['Çizgi kalınlıkları', 'Katmanların çizgi kalınlığıyla basılır (bkz. Katmanları kur). Siyah seçeneği AutoCAD\'in <code>monochrome.ctb</code> stilini kullanır.']
+      ])}
+      ${warn('Komut <b>Model</b> sekmesinde çalışır ve çizimin önce <b>kaydedilmiş</b> olması iyi olur (PDF, çizimin klasörüne yazılır).')}
+      ${tip('"PDF kaydedilemedi" derse pencerede elle alma yolu yazar: <code>PLOT</code> → Printer: <b>DWG To PDF.pc3</b> → Plot area: <b>Window</b> → Scale: yazan değer. Bunu bana da haber ver.')}` },
+
+    { id: 'ac-lazer', group: 'AutoCAD Eklentisi', title: 'Lazer için DXF kaydet', html: `
+      <p>AutoCAD'de çizdiğin maket parçalarını (cephe açılımları, döşemeler, kot katmanları) Lazer Kesim Hazırlayıcı'ya göndermek için sade, <b>milimetre ölçülü</b> bir DXF kaydeder. Çizimin cm ya da m olsa da ölçü karışmaz.</p>
+      ${steps([
+        '<code>EALAZER</code> yaz, ' + kbd('Enter') + '. Kesilecek / kazınacak çizgileri seç, ' + kbd('Enter') + '.',
+        'Dosyanın adını ve yerini seç → <b>Save</b>.',
+        '<b>Lazer Kesim Hazırlayıcı açılsın mı?</b> sorusuna Evet de: araç tarayıcıda açılır.',
+        'Kaydettiğin DXF\'i araca <b>sürükleyip bırak</b>. <b>Maket ölçeği</b>ni seç (ör. 1/100): parçalar küçültülür, plakaya dizilir, numaralanır.'
+      ])}
+      ${dl([
+        ['Neler yazılır?', 'Çizgi, çoklu çizgi, çember, yay, elips ve eğriler (spline). Kapalı şekiller <b>kesilir</b>, açık çizgiler <b>kazınır</b>.'],
+        ['Neler yazılmaz?', 'Bloklar, taramalar, yazılar ve ölçüler. Blok içindeki çizgiler lazım ise bloğu önce <code>X</code> (EXPLODE) ile patlat. Kaç nesnenin atlandığı özet penceresinde yazar.'],
+        ['Kes / kazı ayrımı', 'Çizgileri <b>LAZER-KESIM</b> ve <b>LAZER-KAZIMA</b> katmanlarına koyarsan araç hangisinin kesilip hangisinin kazınacağını katman adından anlar.']
+      ])}
+      ${tip('Parçaları gerçek ölçüsünde (1/1) çiz; küçültmeyi Lazer Kesim Hazırlayıcı\'daki <b>maket ölçeği</b> yapar. Sonrası için: <a href="#/kilavuz/lazer-ayarlar">Lazer Kesim Hazırlayıcı › Ayarları seç</a>.')}` },
+
+    { id: 'ac-sorunlar', group: 'AutoCAD Eklentisi', title: 'Sık karşılaşılan sorunlar', html: faq([
+      ['<code>EA</code> yazınca "Unknown command" diyor', 'Eklenti yüklenmemiş. <code>APPLOAD</code> yaz, dosyayı seç, <b>Load</b>\'a bas. Her açılışta yüklenmesi için aynı pencerede <b>Startup Suite › Contents… › Add…</b> ile ekle. Dosyayı taşıdıysan ya da sildiysen yeniden eklemen gerekir.'],
+      ['Yüklerken güvenlik uyarısı çıkıyor', '<b>Always Load</b> de. Hiç sormasın istersen: <code>OPTIONS</code> → <b>Files</b> → <b>Trusted Locations</b> → dosyanın durduğu klasörü ekle.'],
+      ['AutoCAD LT kullanıyorum, yüklenmiyor', 'AutoCAD LT\'de LISP desteği 2024 sürümüyle geldi. Daha eski LT sürümlerinde eklenti çalışmaz.'],
+      ['Duvar çok kalın / çok ince çıktı', 'Çizim birimi yanlış seçilmiş. <code>U</code> ile geri al, <code>EABIRIM</code> yaz ve doğru birimi seç (5 m\'lik duvar çizimde 500 ise cm, 5000 ise mm, 5 ise m).'],
+      ['Duvar beklediğim tarafa kalınlaştı', '<code>U</code> ile geri al, komutu yeniden çalıştır ve "çizgi duvarın neresinde?" sorusunda diğer seçeneği dene.'],
+      ['Köşe ya da T birleşim açılmadı', 'Çizgilerin uçları birbirine tam değmiyor olabilir. Osnap açıkken uçları birleştir; çizgiler farklı yükseklikteyse önce <code>EATEMIZLE</code> ile yükseklikleri sıfırla, sonra yeniden dene.'],
+      ['"Duvarın karşı yüzü bulunamadı"', 'Tıkladığın çizginin karşısında, ona paralel ve boşluğu karşılayacak uzunlukta ikinci bir duvar çizgisi yok. Duvarın iki yüzü de düz çizgi (Line) olmalı, kalınlığı 3–100 cm arasında olmalı.'],
+      ['"Bu düz bir çizgi değil" diyor', 'Duvar polyline ile çizilmiş ya da bir yaya tıkladın. Seçip <code>X</code> (EXPLODE) ile patlat, sonra yeniden dene.'],
+      ['Yazılarda Türkçe harfler bozuk', 'Komut satırındaki sorular bozuk görünüyorsa bana haber ver (AutoCAD sürümünü de yaz). Çizimdeki yazılar Arial ile yazılır; bozuksa yazıyı seçip stilini <b>EA</b> yap.'],
+      ['"Boşluk bu çizgiye sığmıyor"', 'Duvarın ucuna çok yakın tıkladın ya da genişlik o duvar parçasından uzun. Daha ortaya tıkla ya da genişliği küçült.'],
+      ['PDF boş ya da yanlış ölçekte çıktı', 'Çerçevenin <b>dış</b> (kâğıt) kenarına tıkladığından emin ol. Çizim birimi yanlışsa ölçek de yanlış çıkar: <code>EABIRIM</code> ile düzeltip paftayı yeniden kur.'],
+      ['Lazer aracında parçalar çok büyük / çok küçük', 'Araçta <b>maket ölçeği</b>ni kontrol et. Ölçü yine tutmuyorsa çizim birimi yanlıştır: <code>EABIRIM</code> ile düzelt, DXF\'i yeniden kaydet.'],
+      ['"Bir sorun oldu" yazıp durdu', 'Yaptığı işlem kendiliğinden kapatılır; <code>U</code> ile geri alabilirsin, çizimin bozulmaz. ' + kbd('F2') + ' ile komut geçmişini aç, <b>[Ebru Atölye] Bir sorun oldu</b> satırının ekran görüntüsünü uygulamayı sana kuran kişiye gönder.']
     ]) }
   ];
 
@@ -468,7 +661,8 @@
   EA.tools.push({
     id: 'kilavuz',
     title: 'Kılavuz',
-    desc: 'Tüm araçlar adım adım, çizimlerle: Lazer Kesim Hazırlayıcı ve SketchUp eklentisi nasıl kullanılır, sık sorunlar.',
+    kisa: 'Tüm araçlar adım adım, çizimlerle; sık karşılaşılan sorunlar.',
+    desc: 'Tüm araçlar adım adım, çizimlerle: Lazer Kesim Hazırlayıcı, SketchUp ve AutoCAD eklentileri nasıl kullanılır, sık sorunlar.',
     status: 'ready',
     icon: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 7h8a3 3 0 0 1 3 3v15a2.5 2.5 0 0 0-2.5-2.5H6zM26 7h-8a3 3 0 0 0-3 3v15a2.5 2.5 0 0 1 2.5-2.5H26z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
     mount

@@ -68,6 +68,15 @@
         B(4, 3.5, 0.4, 5.5, 0.5, 2.6, 'a'), B(8.5, 0.5, 0.4, 0.5, 7, 4, 'w')
       ]);
     },
+    autocad() {
+      // plan: zemine yatmış kâğıt, üstünde alçak duvar izleri, bir bölme vurgulu
+      return scene([
+        B(0, 0, 0, 11, 8, 0.25, 'g'),
+        B(1, 1, 0.25, 9, 0.5, 0.9, 'w'), B(1, 1.5, 0.25, 0.5, 5.5, 0.9, 'w'), B(9.5, 1.5, 0.25, 0.5, 5.5, 0.9, 'w'),
+        B(1.5, 6.5, 0.25, 3, 0.5, 0.9, 'w'), B(6.5, 6.5, 0.25, 3, 0.5, 0.9, 'w'),
+        B(5.5, 1.5, 0.25, 0.5, 3.2, 0.9, 'a')
+      ]);
+    },
     model() {
       // tariften kurulan yapı: döşeme, duvarlar, vurgulu çatı; yanında ayrışmış parça
       return scene([

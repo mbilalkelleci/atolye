@@ -42,7 +42,11 @@ if (Test-Path -LiteralPath $kaynak) {
   Write-Host "SketchUp eklentisi paketlendi: surum $eklentiSurum"
 }
 
-# 4) GitHub'a gonder
+# 4) AutoCAD eklentisini paketle (autocad/kaynak -> autocad/ebru_atolye.lsp + surum.json)
+$acadPaket = Join-Path $PSScriptRoot 'autocad\paketle.ps1'
+if (Test-Path -LiteralPath $acadPaket) { & $acadPaket }
+
+# 5) GitHub'a gonder
 git add -A
 git commit -q -m $Mesaj
 if ($LASTEXITCODE -ne 0) { throw "git commit basarisiz" }

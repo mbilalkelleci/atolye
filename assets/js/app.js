@@ -15,14 +15,14 @@
     const no = i => String(i + 1).padStart(2, '0');
     const tarih = new Date().toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
     // pafta etiketleri (siyah kutular)
-    const ETIKET = { lazer: 'Maket', sketchup: 'Model', model: 'Üretim', olcek: 'Ölçek', planlayici: 'Plan', pafta: 'Sunum', maliyet: 'Bütçe', kilavuz: 'Yardım' };
+    const ETIKET = { lazer: 'Maket', sketchup: 'Model', autocad: 'Çizim', model: 'Üretim', olcek: 'Ölçek', planlayici: 'Plan', pafta: 'Sunum', maliyet: 'Bütçe', kilavuz: 'Yardım' };
     const iso = id => (EA.iso ? EA.iso.preset(id) : '');
     app.innerHTML = `
       <div class="home">
         <div class="board">
           <header class="b-title">
             <h1>Atölye</h1>
-            <p class="sub">Jüri dönemi için araçlar <span class="muted">/ maket · model · üretim · ölçek · plan · sunum · bütçe</span></p>
+            <p class="sub">Jüri dönemi için araçlar <span class="muted">/ maket · model · çizim · üretim · ölçek · plan · sunum · bütçe</span></p>
             <p class="sub2">Saat yiyen tekrar işler burada kısalır: Rhino ve SketchUp modelinden lazer dosyası, jüriye kalan sürenin planı, baskıya hazır pafta.</p>
           </header>
           <aside class="b-info">
